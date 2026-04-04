@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FlowForge PRO — Process Diagramming &amp; Analytics</title>
+<title>FlowForge PRO — Process Diagramming</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Fraunces:wght@400;600;700;900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
@@ -17,6 +17,8 @@ html,body,#root{height:100%;width:100%;overflow:hidden}
 body{background:#0b0c10;color:#d8d6d0;font-family:'IBM Plex Sans',sans-serif}
 @keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
 @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes toastOut{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-12px)}}
 .port{opacity:0;transition:opacity .15s}
 .node-g:hover .port{opacity:1}
 .conn-path{cursor:pointer}
@@ -24,14 +26,20 @@ body{background:#0b0c10;color:#d8d6d0;font-family:'IBM Plex Sans',sans-serif}
 *::-webkit-scrollbar{width:5px}
 *::-webkit-scrollbar-track{background:#0b0c10}
 *::-webkit-scrollbar-thumb{background:#1e2035;border-radius:3px}
-.tbi{cursor:grab;transition:all .15s;border:1px solid #1e2035;background:#13151e;border-radius:4px;padding:5px 10px;font-size:11px;color:#7a7c90;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;gap:6px;user-select:none;white-space:nowrap}
+.tbi{cursor:grab;transition:all .15s;border:1px solid #1e2035;background:#13151e;border-radius:4px;padding:4px 9px;font-size:11px;color:#7a7c90;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;gap:5px;user-select:none;white-space:nowrap}
 .tbi:hover{border-color:#d4a04a;color:#d8d6d0;background:#1e2030}
 .tbi:active{cursor:grabbing}
+.shapetool{cursor:pointer;transition:all .15s;border:1px solid #1e2035;background:#13151e;border-radius:4px;padding:4px 9px;font-size:11px;color:#7a7c90;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;gap:5px;user-select:none;white-space:nowrap}
+.shapetool:hover{border-color:#4a8ac9;color:#d8d6d0;background:#1a2030}
+.shapetool.active{border-color:#4a8ac9;background:rgba(74,138,201,.15);color:#4a8ac9}
+.btn-icon{background:transparent;border:1px solid #1e2035;color:#7a7c90;padding:4px 8px;border-radius:4px;font-size:11px;font-family:'IBM Plex Mono',monospace;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-icon:hover{border-color:#d4a04a;color:#d8d6d0}
+.btn-icon:disabled{opacity:.3;cursor:not-allowed}
+.btn-icon.active{border-color:#d4a04a;color:#d4a04a;background:rgba(212,160,74,.1)}
 input,textarea,select{font-family:inherit}
-.metric-card{background:#13151e;border:1px solid #1e2035;border-radius:5px;padding:10px 12px;min-width:100px;animation:fadeIn .3s ease}
-.metric-val{font-size:20px;font-weight:700;font-family:'IBM Plex Mono',monospace;margin:2px 0}
-.metric-label{font-size:9px;font-family:'IBM Plex Mono',monospace;color:#484a5c;text-transform:uppercase;letter-spacing:.05em}
-.bottleneck-tag{background:rgba(201,74,74,.12);color:#c94a4a;border:1px solid rgba(201,74,74,.25);border-radius:3px;padding:2px 8px;font-size:10px;font-family:'IBM Plex Mono',monospace;display:inline-block;margin:2px}
+.toast{position:fixed;bottom:48px;left:50%;transform:translateX(-50%);background:#1e2035;border:1px solid #2a2d45;color:#d8d6d0;padding:8px 18px;border-radius:20px;font-size:12px;font-family:'IBM Plex Mono',monospace;z-index:9999;pointer-events:none}
+.toast.in{animation:toastIn .25s ease forwards}
+.toast.out{animation:toastOut .25s ease forwards}
 </style>
 </head>
 <body>
@@ -40,18 +48,18 @@ input,textarea,select{font-family:inherit}
 const{useState,useRef,useCallback,useEffect,useMemo}=React;
 
 const FRAMEWORKS=[
-{id:"free",label:"Libre",icon:"\u2B21",desc:"Canvas sin restricciones"},
-{id:"sipoc",label:"SIPOC",icon:"\u25EB",desc:"Supplier \u2192 Input \u2192 Process \u2192 Output \u2192 Customer"},
-{id:"dmaic",label:"DMAIC",icon:"\u25C8",desc:"Define \u2192 Measure \u2192 Analyze \u2192 Improve \u2192 Control"},
-{id:"swimlane",label:"Swim Lane",icon:"\u2630",desc:"Carriles por \u00e1rea/rol/sistema"},
-{id:"vsm",label:"Value Stream",icon:"\u21C9",desc:"Flujo de valor con tiempos y desperdicios"},
+{id:"free",label:"Libre",icon:"⬡",desc:"Canvas sin restricciones"},
+{id:"sipoc",label:"SIPOC",icon:"◫",desc:"Supplier → Input → Process → Output → Customer"},
+{id:"dmaic",label:"DMAIC",icon:"◈",desc:"Define → Measure → Analyze → Improve → Control"},
+{id:"swimlane",label:"Swim Lane",icon:"☰",desc:"Carriles por área/rol/sistema"},
+{id:"vsm",label:"Value Stream",icon:"⇉",desc:"Flujo de valor con tiempos y desperdicios"},
 ];
 const SIPOC_COLS=[{id:"S",label:"Suppliers",color:"#4a7c8a"},{id:"I",label:"Inputs",color:"#5a8a6a"},{id:"P",label:"Process",color:"#8a7a4a"},{id:"O",label:"Outputs",color:"#7a5a8a"},{id:"C",label:"Customers",color:"#8a4a5a"}];
 const DMAIC_COLS=[{id:"D",label:"Define",color:"#4a6a9a"},{id:"M",label:"Measure",color:"#4a8a7a"},{id:"A",label:"Analyze",color:"#8a8a4a"},{id:"I",label:"Improve",color:"#9a6a4a"},{id:"C",label:"Control",color:"#7a4a7a"}];
 const VSM_COLS=[{id:"V1",label:"Proveedor",color:"#3a5a6a"},{id:"V2",label:"Proceso 1",color:"#3a4a6a"},{id:"V3",label:"Proceso 2",color:"#3a4a5a"},{id:"V4",label:"Proceso 3",color:"#4a3a5a"},{id:"V5",label:"Cliente",color:"#5a3a4a"}];
 const NODE_TYPES=[
 {id:"process",label:"Proceso",shape:"rect",color:"#3a6a9a"},
-{id:"decision",label:"Decisi\u00f3n",shape:"diamond",color:"#9a6a3a"},
+{id:"decision",label:"Decisión",shape:"diamond",color:"#9a6a3a"},
 {id:"start",label:"Inicio",shape:"circle",color:"#3a8a5a"},
 {id:"end",label:"Fin",shape:"circle",color:"#8a3a3a"},
 {id:"data",label:"Datos/BD",shape:"cylinder",color:"#6a5a8a"},
@@ -62,10 +70,18 @@ const NODE_TYPES=[
 {id:"subprocess",label:"Subproceso",shape:"subrect",color:"#5a6a8a"},
 ];
 const DEFAULT_LANES=[{id:"l1",label:"Cliente",color:"#2a4a5a"},{id:"l2",label:"Front Office",color:"#2a3a5a"},{id:"l3",label:"Back Office",color:"#2a3a4a"},{id:"l4",label:"Sistemas",color:"#3a2a4a"}];
+const DRAW_TOOLS=[
+{mode:"freeRect",label:"Rectángulo",icon:"▭"},
+{mode:"freeCircle",label:"Elipse",icon:"◯"},
+{mode:"freeLine",label:"Línea",icon:"╱"},
+{mode:"freeText",label:"Texto",icon:"T"},
+];
+
 const GRID=20;const snap=v=>Math.round(v/GRID)*GRID;
 const P={bg:"#0b0c10",canvas:"#0e1017",surface:"#13151e",surfaceAlt:"#181a25",surfaceHover:"#1e2030",border:"#1e2035",text:"#d8d6d0",textMuted:"#7a7c90",textDim:"#484a5c",accent:"#d4a04a",accentDim:"#8a7a3a",accentBright:"#f0c060",node:"#1a1d2a",nodeBorder:"#2a2d42",nodeSelected:"#d4a04a",connection:"#4a4d60",red:"#c94a4a",green:"#4ac97a",blue:"#4a8ac9",orange:"#c98a4a",purple:"#8a4ac9"};
-let _id=100;const uid=()=>`n${++_id}`;const cid=()=>`c${++_id}`;
+let _id=100;const uid=()=>`n${++_id}`;const cid=()=>`c${++_id}`;const sid=()=>`s${++_id}`;
 const mono="'IBM Plex Mono',monospace";const sans="'IBM Plex Sans',sans-serif";const display="'Fraunces',serif";
+const fmtTime=h=>{if(!h)return"—";if(h<1)return Math.round(h*60)+"min";if(h<8)return h.toFixed(1)+"h";return(h/8).toFixed(1)+"d";};
 
 function NodeShape({type,w,h,color,selected}){
 const sw=selected?2.5:1.2;const sc=selected?P.nodeSelected:color||P.nodeBorder;const fill=P.node;
@@ -83,68 +99,46 @@ case"subrect":return<g><rect x={0} y={0} width={w} height={h} rx={5} fill={fill}
 default:return<rect x={0} y={0} width={w} height={h} rx={5} fill={fill} stroke={sc} strokeWidth={sw}/>;
 }}
 
-/* ═══ SMART ANCHOR SYSTEM ═══ */
-function getAnchors(fromNode,toNode){
-// Center points
-const fcx=fromNode.x+fromNode.w/2, fcy=fromNode.y+fromNode.h/2;
-const tcx=toNode.x+toNode.w/2, tcy=toNode.y+toNode.h/2;
-const dx=tcx-fcx, dy=tcy-fcy;
-const absDx=Math.abs(dx), absDy=Math.abs(dy);
-let fp,tp; // from-port, to-port
+function getAnchors(fn,tn){
+const fcx=fn.x+fn.w/2,fcy=fn.y+fn.h/2,tcx=tn.x+tn.w/2,tcy=tn.y+tn.h/2;
+const dx=tcx-fcx,dy=tcy-fcy,absDx=Math.abs(dx),absDy=Math.abs(dy);
+let fp,tp;
 if(absDx>=absDy){
-  // Horizontal dominant
-  if(dx>=0){ fp={x:fromNode.x+fromNode.w, y:fcy, dir:"right"}; tp={x:toNode.x, y:tcy, dir:"left"}; }
-  else{ fp={x:fromNode.x, y:fcy, dir:"left"}; tp={x:toNode.x+toNode.w, y:tcy, dir:"right"}; }
+  if(dx>=0){fp={x:fn.x+fn.w,y:fcy,dir:"right"};tp={x:tn.x,y:tcy,dir:"left"};}
+  else{fp={x:fn.x,y:fcy,dir:"left"};tp={x:tn.x+tn.w,y:tcy,dir:"right"};}
 }else{
-  // Vertical dominant
-  if(dy>=0){ fp={x:fcx, y:fromNode.y+fromNode.h, dir:"down"}; tp={x:tcx, y:toNode.y, dir:"up"}; }
-  else{ fp={x:fcx, y:fromNode.y, dir:"up"}; tp={x:tcx, y:toNode.y+toNode.h, dir:"down"}; }
+  if(dy>=0){fp={x:fcx,y:fn.y+fn.h,dir:"down"};tp={x:tcx,y:tn.y,dir:"up"};}
+  else{fp={x:fcx,y:fn.y,dir:"up"};tp={x:tcx,y:tn.y+tn.h,dir:"down"};}
 }
 return{fp,tp};
 }
 
-function getSmartPath(fp,tp){
-const dx=tp.x-fp.x, dy=tp.y-fp.y;
+function getSmartPath(fp,tp,style){
+if(style==="straight")return`M${fp.x},${fp.y} L${tp.x},${tp.y}`;
+const dx=tp.x-fp.x,dy=tp.y-fp.y;
 const dist=Math.sqrt(dx*dx+dy*dy);
-const tension=Math.max(40,Math.min(dist*0.4,120));
-let c1x=fp.x, c1y=fp.y, c2x=tp.x, c2y=tp.y;
-if(fp.dir==="right"){c1x+=tension;}
-else if(fp.dir==="left"){c1x-=tension;}
-else if(fp.dir==="down"){c1y+=tension;}
-else if(fp.dir==="up"){c1y-=tension;}
-if(tp.dir==="left"){c2x-=tension;}
-else if(tp.dir==="right"){c2x+=tension;}
-else if(tp.dir==="up"){c2y-=tension;}
-else if(tp.dir==="down"){c2y+=tension;}
+const t=Math.max(40,Math.min(dist*.4,120));
+let c1x=fp.x,c1y=fp.y,c2x=tp.x,c2y=tp.y;
+if(fp.dir==="right")c1x+=t;else if(fp.dir==="left")c1x-=t;else if(fp.dir==="down")c1y+=t;else if(fp.dir==="up")c1y-=t;
+if(tp.dir==="left")c2x-=t;else if(tp.dir==="right")c2x+=t;else if(tp.dir==="up")c2y-=t;else c2y+=t;
 return`M${fp.x},${fp.y} C${c1x},${c1y} ${c2x},${c2y} ${tp.x},${tp.y}`;
 }
 
-function getPreviewPath(fromNode,mx,my){
-const fcx=fromNode.x+fromNode.w/2, fcy=fromNode.y+fromNode.h/2;
-const dx=mx-fcx, dy=my-fcy;
-const absDx=Math.abs(dx), absDy=Math.abs(dy);
+function getPreviewPath(fn,mx,my){
+const fcx=fn.x+fn.w/2,fcy=fn.y+fn.h/2;
+const dx=mx-fcx,dy=my-fcy,absDx=Math.abs(dx),absDy=Math.abs(dy);
 let fp;
-if(absDx>=absDy){
-  fp=dx>=0?{x:fromNode.x+fromNode.w,y:fcy,dir:"right"}:{x:fromNode.x,y:fcy,dir:"left"};
-}else{
-  fp=dy>=0?{x:fcx,y:fromNode.y+fromNode.h,dir:"down"}:{x:fcx,y:fromNode.y,dir:"up"};
-}
-const dist=Math.sqrt(dx*dx+dy*dy);
-const t=Math.max(30,Math.min(dist*0.35,80));
+if(absDx>=absDy){fp=dx>=0?{x:fn.x+fn.w,y:fcy,dir:"right"}:{x:fn.x,y:fcy,dir:"left"};}
+else{fp=dy>=0?{x:fcx,y:fn.y+fn.h,dir:"down"}:{x:fcx,y:fn.y,dir:"up"};}
+const dist=Math.sqrt(dx*dx+dy*dy);const t=Math.max(30,Math.min(dist*.35,80));
 let c1x=fp.x,c1y=fp.y;
-if(fp.dir==="right")c1x+=t;else if(fp.dir==="left")c1x-=t;
-else if(fp.dir==="down")c1y+=t;else if(fp.dir==="up")c1y-=t;
+if(fp.dir==="right")c1x+=t;else if(fp.dir==="left")c1x-=t;else if(fp.dir==="down")c1y+=t;else c1y-=t;
 return`M${fp.x},${fp.y} C${c1x},${c1y} ${mx},${my} ${mx},${my}`;
 }
 
-/* ═══ ANALYTICS ENGINE ═══ */
 function computeAnalytics(nodes,connections){
-const parseTime=(t)=>{if(!t)return 0;const s=String(t).toLowerCase();
-const m=s.match(/([\d.]+)\s*(h|d|m|min|s|seg)?/);if(!m)return parseFloat(s)||0;
-const v=parseFloat(m[1]);const u=m[2]||'h';
-if(u==='d')return v*8;if(u==='h')return v;if(u==='m'||u==='min')return v/60;if(u==='s'||u==='seg')return v/3600;return v;};
+const parseTime=(t)=>{if(!t)return 0;const s=String(t).toLowerCase();const m=s.match(/([\d.]+)\s*(h|d|m|min|s|seg)?/);if(!m)return parseFloat(s)||0;const v=parseFloat(m[1]);const u=m[2]||'h';if(u==='d')return v*8;if(u==='h')return v;if(u==='m'||u==='min')return v/60;return v;};
 const parseCost=(c)=>{if(!c)return 0;return parseFloat(String(c).replace(/[^\d.]/g,''))||0;};
-
 const totalTime=nodes.reduce((a,n)=>a+parseTime(n.metadata?.time),0);
 const totalCost=nodes.reduce((a,n)=>a+parseCost(n.metadata?.cost),0);
 const processNodes=nodes.filter(n=>n.type==='process'||n.type==='subprocess'||n.type==='manual');
@@ -152,106 +146,65 @@ const delayNodes=nodes.filter(n=>n.type==='delay');
 const decisionNodes=nodes.filter(n=>n.type==='decision');
 const avgTime=processNodes.length?totalTime/processNodes.length:0;
 const totalDelay=delayNodes.reduce((a,n)=>a+parseTime(n.metadata?.time),0);
-
-// Bottlenecks: nodes with time > 2x average
-const bottleneckThreshold=avgTime*2;
-const bottlenecks=nodes.filter(n=>{const t=parseTime(n.metadata?.time);return t>0&&t>bottleneckThreshold;});
-
-// Value-add ratio (process time vs total including delays)
+const bottlenecks=nodes.filter(n=>{const t=parseTime(n.metadata?.time);return t>0&&t>avgTime*2;});
 const processTime=processNodes.reduce((a,n)=>a+parseTime(n.metadata?.time),0);
 const vaRatio=totalTime>0?((processTime-totalDelay)/totalTime*100):0;
-
-// Orphan nodes (no connections)
-const connectedIds=new Set();
-connections.forEach(c=>{connectedIds.add(c.from);connectedIds.add(c.to);});
+const connectedIds=new Set();connections.forEach(c=>{connectedIds.add(c.from);connectedIds.add(c.to);});
 const orphans=nodes.filter(n=>!connectedIds.has(n.id));
-
-// Systems involved
 const systems=[...new Set(nodes.map(n=>n.metadata?.system).filter(Boolean))];
-
-// Owners involved
 const owners=[...new Set(nodes.map(n=>n.metadata?.owner).filter(Boolean))];
-
-// Handoffs (connections between nodes with different owners)
-const handoffs=connections.filter(c=>{
-const fn=nodes.find(n=>n.id===c.from);const tn=nodes.find(n=>n.id===c.to);
-return fn?.metadata?.owner&&tn?.metadata?.owner&&fn.metadata.owner!==tn.metadata.owner;
-});
-
-// Manual vs Automated ratio
+const handoffs=connections.filter(c=>{const fn=nodes.find(n=>n.id===c.from);const tn=nodes.find(n=>n.id===c.to);return fn?.metadata?.owner&&tn?.metadata?.owner&&fn.metadata.owner!==tn.metadata.owner;});
 const manualNodes=nodes.filter(n=>n.type==='manual');
 const systemNodes=nodes.filter(n=>n.type==='system'||n.type==='data'||n.type==='subprocess');
 const actionNodes=nodes.filter(n=>n.type!=='start'&&n.type!=='end'&&n.type!=='decision');
-const manualRatio=actionNodes.length>0?(manualNodes.length/actionNodes.length*100):0;
-const autoRatio=actionNodes.length>0?(systemNodes.length/actionNodes.length*100):0;
-
-return{totalTime,totalCost,processNodes:processNodes.length,delayNodes:delayNodes.length,
-decisionNodes:decisionNodes.length,avgTime,totalDelay,bottlenecks,vaRatio:Math.max(0,vaRatio),
-orphans,systems,owners,handoffs:handoffs.length,totalNodes:nodes.length,totalConns:connections.length,
-manualRatio,autoRatio,manualCount:manualNodes.length,autoCount:systemNodes.length,actionCount:actionNodes.length};
+const manualRatio=actionNodes.length?(manualNodes.length/actionNodes.length*100):0;
+const autoRatio=actionNodes.length?(systemNodes.length/actionNodes.length*100):0;
+return{totalTime,totalCost,processNodes:processNodes.length,delayNodes:delayNodes.length,decisionNodes:decisionNodes.length,avgTime,totalDelay,bottlenecks,vaRatio:Math.max(0,vaRatio),orphans,systems,owners,handoffs:handoffs.length,totalNodes:nodes.length,totalConns:connections.length,manualRatio,autoRatio,manualCount:manualNodes.length,autoCount:systemNodes.length,actionCount:actionNodes.length};
 }
 
-/* ═══ AUTO-LAYOUT ═══ */
-function autoLayout(nodes,connections,framework,cols){
+function autoLayout(nodes,connections,cols){
 if(nodes.length===0)return nodes;
-// Build adjacency
 const adj={};const inDeg={};
 nodes.forEach(n=>{adj[n.id]=[];inDeg[n.id]=0;});
 connections.forEach(c=>{if(adj[c.from])adj[c.from].push(c.to);if(inDeg[c.to]!==undefined)inDeg[c.to]++;});
-
-// Topological sort (Kahn's)
 const queue=Object.keys(inDeg).filter(k=>inDeg[k]===0);
 const order=[];const visited=new Set();
-while(queue.length){
-const curr=queue.shift();if(visited.has(curr))continue;
-visited.add(curr);order.push(curr);
-(adj[curr]||[]).forEach(next=>{inDeg[next]--;if(inDeg[next]<=0&&!visited.has(next))queue.push(next);});
-}
-// Add any remaining (disconnected)
+while(queue.length){const curr=queue.shift();if(visited.has(curr))continue;visited.add(curr);order.push(curr);(adj[curr]||[]).forEach(next=>{inDeg[next]--;if(inDeg[next]<=0&&!visited.has(next))queue.push(next);});}
 nodes.forEach(n=>{if(!visited.has(n.id))order.push(n.id);});
-
-const hasCols=cols.length>0;
-const colW=240;const gapX=200;const gapY=100;const startX=hasCols?20:80;const startY=hasCols?70:80;
-
-// Assign levels
+const hasCols=cols.length>0;const colW=240;const gapX=200;const gapY=100;const startX=hasCols?20:80;const startY=hasCols?70:80;
 const level={};
-order.forEach((id,i)=>{
-const parents=connections.filter(c=>c.to===id).map(c=>c.from);
-const maxParentLevel=parents.reduce((m,p)=>Math.max(m,(level[p]||0)),- 1);
-level[id]=maxParentLevel+1;
-});
-
-// Group by level
-const levels={};
-order.forEach(id=>{const l=level[id]||0;if(!levels[l])levels[l]=[];levels[l].push(id);});
-
-const updated=nodes.map(n=>{const l=level[n.id]||0;
-const siblings=levels[l]||[n.id];const idx=siblings.indexOf(n.id);
-let x,y;
-if(hasCols&&l<cols.length){x=l*colW+colW/2-n.w/2;y=startY+idx*(n.h+gapY);}
-else{x=startX+l*gapX;y=startY+idx*(n.h+gapY);}
-return{...n,x:snap(x),y:snap(y)};
-});
-return updated;
+order.forEach((id)=>{const parents=connections.filter(c=>c.to===id).map(c=>c.from);const maxPL=parents.reduce((m,p)=>Math.max(m,(level[p]||0)),-1);level[id]=maxPL+1;});
+const levels={};order.forEach(id=>{const l=level[id]||0;if(!levels[l])levels[l]=[];levels[l].push(id);});
+return nodes.map(n=>{const l=level[n.id]||0;const siblings=levels[l]||[n.id];const idx=siblings.indexOf(n.id);let x,y;if(hasCols&&l<cols.length){x=l*colW+colW/2-n.w/2;y=startY+idx*(n.h+gapY);}else{x=startX+l*gapX;y=startY+idx*(n.h+gapY);}return{...n,x:snap(x),y:snap(y)};});
 }
 
-/* ═══ MAIN APP ═══ */
+function hexOpacity(color, opacity){
+const r=Math.round(opacity*255).toString(16).padStart(2,'0');
+return `${color}${r}`;
+}
+
+/* ─── MAIN COMPONENT ─── */
 function FlowForge(){
 const[framework,setFramework]=useState("free");
 const[nodes,setNodes]=useState([]);
 const[connections,setConnections]=useState([]);
+const[shapes,setShapes]=useState([]);
 const[lanes,setLanes]=useState(DEFAULT_LANES);
 const[selected,setSelected]=useState(null);
 const[selectedConn,setSelectedConn]=useState(null);
-const[pan,setPan]=useState({x:0,y:0});
+const[selectedShape,setSelectedShape]=useState(null);
+const[pan,setPan]=useState({x:40,y:40});
 const[zoom,setZoom]=useState(1);
 const[dragging,setDragging]=useState(null);
+const[draggingShape,setDraggingShape]=useState(null);
+const[draggingLineEnd,setDraggingLineEnd]=useState(null);
 const[panning,setPanning]=useState(false);
 const[panStart,setPanStart]=useState(null);
 const[connecting,setConnecting]=useState(null);
 const[mousePos,setMousePos]=useState({x:0,y:0});
 const[showProps,setShowProps]=useState(true);
 const[editingLabel,setEditingLabel]=useState(null);
+const[editingShape,setEditingShape]=useState(null);
 const[tempLabel,setTempLabel]=useState("");
 const[showFwPicker,setShowFwPicker]=useState(false);
 const[connLabel,setConnLabel]=useState("");
@@ -260,645 +213,696 @@ const[newLaneName,setNewLaneName]=useState("");
 const[showAnalytics,setShowAnalytics]=useState(false);
 const[addNodeType,setAddNodeType]=useState("process");
 const[showExportMenu,setShowExportMenu]=useState(false);
+const[drawMode,setDrawMode]=useState(null);
+const[drawStart,setDrawStart]=useState(null);
+const[drawCurrent,setDrawCurrent]=useState(null);
+const[connStyle,setConnStyle]=useState("curved");
+const[toast,setToast]=useState(null);
+const[toastVisible,setToastVisible]=useState(false);
 const svgRef=useRef(null);
+
+// History system
+const historyRef=useRef([{nodes:[],connections:[],shapes:[]}]);
+const histIdxRef=useRef(0);
+
+const showToast=(msg)=>{setToast(msg);setToastVisible(true);setTimeout(()=>{setToastVisible(false);},2200);};
+
+const pushHistory=useCallback(()=>{
+  const snap={
+    nodes:nodes.map(n=>({...n,metadata:{...n.metadata}})),
+    connections:connections.map(c=>({...c})),
+    shapes:shapes.map(s=>({...s}))
+  };
+  const h=historyRef.current.slice(0,histIdxRef.current+1);
+  h.push(snap);
+  if(h.length>50)h.shift(); else histIdxRef.current=h.length-1;
+  historyRef.current=h;
+},[nodes,connections,shapes]);
+
+const undo=()=>{
+  if(histIdxRef.current<=0)return;
+  histIdxRef.current--;
+  const snap=historyRef.current[histIdxRef.current];
+  setNodes(snap.nodes);setConnections(snap.connections);setShapes(snap.shapes);
+  setSelected(null);setSelectedConn(null);setSelectedShape(null);
+};
+const redo=()=>{
+  if(histIdxRef.current>=historyRef.current.length-1)return;
+  histIdxRef.current++;
+  const snap=historyRef.current[histIdxRef.current];
+  setNodes(snap.nodes);setConnections(snap.connections);setShapes(snap.shapes);
+  setSelected(null);setSelectedConn(null);setSelectedShape(null);
+};
 
 const fw=FRAMEWORKS.find(f=>f.id===framework);
 const cols=framework==="sipoc"?SIPOC_COLS:framework==="dmaic"?DMAIC_COLS:framework==="vsm"?VSM_COLS:[];
 const hasCols=cols.length>0;const hasLanes=framework==="swimlane";
 const colWidth=240;const laneHeight=160;const canvasH=hasLanes?lanes.length*laneHeight+200:3000;
-
 const analytics=useMemo(()=>computeAnalytics(nodes,connections),[nodes,connections]);
 
 const toCanvas=useCallback((cx,cy)=>{
-const r=svgRef.current?.getBoundingClientRect();if(!r)return{x:0,y:0};
-return{x:(cx-r.left-pan.x)/zoom,y:(cy-r.top-pan.y)/zoom};
+  const r=svgRef.current?.getBoundingClientRect();if(!r)return{x:0,y:0};
+  return{x:(cx-r.left-pan.x)/zoom,y:(cy-r.top-pan.y)/zoom};
 },[pan,zoom]);
 
+// Node operations
 const addNode=(type,cx,cy)=>{
-const w=type==="decision"?120:type==="start"||type==="end"?80:160;
-const h=type==="decision"?80:type==="start"||type==="end"?60:64;
-const nt=NODE_TYPES.find(t=>t.id===type);
-const nn={id:uid(),type,x:snap(cx-w/2),y:snap(cy-h/2),w,h,
-label:nt?.label||"Nodo",color:nt?.color||P.blue,
-metadata:{owner:"",system:"",time:"",cost:"",notes:"",raci:""},colId:null,laneId:null};
-if(hasCols){const ci=Math.floor(nn.x/colWidth);if(ci>=0&&ci<cols.length)nn.colId=cols[ci].id;}
-if(hasLanes){const li=Math.floor((nn.y-60)/laneHeight);if(li>=0&&li<lanes.length)nn.laneId=lanes[li].id;}
-setNodes(p=>[...p,nn]);setSelected(nn.id);setSelectedConn(null);
+  pushHistory();
+  const w=type==="decision"?120:type==="start"||type==="end"?80:160;
+  const h=type==="decision"?80:type==="start"||type==="end"?60:64;
+  const nt=NODE_TYPES.find(t=>t.id===type);
+  const nn={id:uid(),type,x:snap(cx-w/2),y:snap(cy-h/2),w,h,label:nt?.label||"Nodo",color:nt?.color||P.blue,metadata:{owner:"",system:"",time:"",cost:"",notes:"",raci:""},colId:null,laneId:null};
+  if(hasCols){const ci=Math.floor(nn.x/colWidth);if(ci>=0&&ci<cols.length)nn.colId=cols[ci].id;}
+  if(hasLanes){const li=Math.floor((nn.y-60)/laneHeight);if(li>=0&&li<lanes.length)nn.laneId=lanes[li].id;}
+  setNodes(p=>[...p,nn]);setSelected(nn.id);setSelectedConn(null);setSelectedShape(null);
 };
 const updateNode=(id,u)=>setNodes(p=>p.map(n=>n.id===id?{...n,...u}:n));
-const deleteNode=(id)=>{setNodes(p=>p.filter(n=>n.id!==id));setConnections(p=>p.filter(c=>c.from!==id&&c.to!==id));if(selected===id)setSelected(null);};
-const duplicateNode=(id)=>{const o=nodes.find(n=>n.id===id);if(!o)return;const nn={...o,id:uid(),x:o.x+40,y:o.y+40,label:o.label+" (copia)",metadata:{...o.metadata}};setNodes(p=>[...p,nn]);setSelected(nn.id);};
-const deleteConnection=(id)=>{setConnections(p=>p.filter(c=>c.id!==id));if(selectedConn===id)setSelectedConn(null);};
+const deleteNode=(id)=>{pushHistory();setNodes(p=>p.filter(n=>n.id!==id));setConnections(p=>p.filter(c=>c.from!==id&&c.to!==id));if(selected===id)setSelected(null);};
+const duplicateNode=(id)=>{pushHistory();const o=nodes.find(n=>n.id===id);if(!o)return;const nn={...o,id:uid(),x:o.x+40,y:o.y+40,label:o.label+" (copia)",metadata:{...o.metadata}};setNodes(p=>[...p,nn]);setSelected(nn.id);};
+const deleteConnection=(id)=>{pushHistory();setConnections(p=>p.filter(c=>c.id!==id));if(selectedConn===id)setSelectedConn(null);};
 
-const onCanvasMouseDown=e=>{if(e.target===svgRef.current||e.target.classList.contains("canvas-bg")){setPanning(true);setPanStart({x:e.clientX-pan.x,y:e.clientY-pan.y});setSelected(null);setSelectedConn(null);}};
-const onCanvasMouseMove=e=>{const cp=toCanvas(e.clientX,e.clientY);setMousePos(cp);if(panning&&panStart)setPan({x:e.clientX-panStart.x,y:e.clientY-panStart.y});if(dragging)updateNode(dragging.id,{x:snap(cp.x-dragging.ox),y:snap(cp.y-dragging.oy)});};
-const onCanvasMouseUp=()=>{setPanning(false);setPanStart(null);setDragging(null);};
+// Shape operations
+const updateShape=(id,u)=>setShapes(p=>p.map(s=>s.id===id?{...s,...u}:s));
+const deleteShape=(id)=>{pushHistory();setShapes(p=>p.filter(s=>s.id!==id));if(selectedShape===id)setSelectedShape(null);};
+
+// Event handlers
+const onCanvasMouseDown=e=>{
+  const isBg=e.target===svgRef.current||e.target.classList.contains("canvas-bg");
+  if(!isBg)return;
+  const cp=toCanvas(e.clientX,e.clientY);
+
+  if(drawMode){
+    if(drawMode==="freeText"){
+      pushHistory();
+      const ns={id:sid(),kind:"freeText",x:snap(cp.x),y:snap(cp.y),text:"Texto",color:"#d8d6d0",fontSize:16};
+      setShapes(p=>[...p,ns]);setSelectedShape(ns.id);setSelected(null);setSelectedConn(null);
+      setEditingShape(ns.id);setTempLabel("Texto");setDrawMode(null);
+    } else {
+      setDrawStart(cp);setDrawCurrent(cp);
+    }
+    return;
+  }
+  setPanning(true);setPanStart({x:e.clientX-pan.x,y:e.clientY-pan.y});
+  setSelected(null);setSelectedConn(null);setSelectedShape(null);
+};
+
+const onCanvasMouseMove=e=>{
+  const cp=toCanvas(e.clientX,e.clientY);setMousePos(cp);
+  if(panning&&panStart)setPan({x:e.clientX-panStart.x,y:e.clientY-panStart.y});
+  if(dragging)updateNode(dragging.id,{x:snap(cp.x-dragging.ox),y:snap(cp.y-dragging.oy)});
+  if(draggingShape){
+    const s=shapes.find(sh=>sh.id===draggingShape.id);
+    if(s)updateShape(draggingShape.id,{x:snap(cp.x-draggingShape.ox),y:snap(cp.y-draggingShape.oy)});
+  }
+  if(draggingLineEnd){
+    updateShape(draggingLineEnd.id,draggingLineEnd.point===1?{x1:snap(cp.x),y1:snap(cp.y)}:{x2:snap(cp.x),y2:snap(cp.y)});
+  }
+  if(drawStart)setDrawCurrent(cp);
+};
+
+const onCanvasMouseUp=e=>{
+  if(drawStart&&drawMode&&drawMode!=="freeText"){
+    const cp=toCanvas(e.clientX,e.clientY);
+    const dx=cp.x-drawStart.x,dy=cp.y-drawStart.y;
+    if(Math.abs(dx)>6||Math.abs(dy)>6){
+      pushHistory();
+      let ns;
+      const x=Math.min(drawStart.x,cp.x),y=Math.min(drawStart.y,cp.y);
+      const w=Math.max(Math.abs(dx),20),h=Math.max(Math.abs(dy),20);
+      if(drawMode==="freeRect")ns={id:sid(),kind:"freeRect",x:snap(x),y:snap(y),w:snap(w),h:snap(h),color:"#d4a04a",text:"",opacity:0.12};
+      else if(drawMode==="freeCircle")ns={id:sid(),kind:"freeCircle",x:snap(x),y:snap(y),w:snap(w),h:snap(h),color:"#4a8ac9",opacity:0.12};
+      else if(drawMode==="freeLine")ns={id:sid(),kind:"freeLine",x1:snap(drawStart.x),y1:snap(drawStart.y),x2:snap(cp.x),y2:snap(cp.y),color:"#7a7c90",dashed:false,width:2};
+      if(ns){setShapes(p=>[...p,ns]);setSelectedShape(ns.id);setSelected(null);setSelectedConn(null);}
+    }
+    setDrawStart(null);setDrawCurrent(null);
+  }
+  setPanning(false);setPanStart(null);setDragging(null);setDraggingShape(null);setDraggingLineEnd(null);
+};
+
 const onWheel=e=>{e.preventDefault();setZoom(z=>Math.min(3,Math.max(.15,z*(e.deltaY>0?.92:1.08))));};
-const onNodeMouseDown=(e,nid)=>{e.stopPropagation();const node=nodes.find(n=>n.id===nid);if(!node)return;const cp=toCanvas(e.clientX,e.clientY);setDragging({id:nid,ox:cp.x-node.x,oy:cp.y-node.y});setSelected(nid);setSelectedConn(null);};
-const onPortClick=(e,nid)=>{e.stopPropagation();if(!connecting){setConnecting({from:nid});}else{if(connecting.from!==nid&&!connections.find(c=>c.from===connecting.from&&c.to===nid))setConnections(p=>[...p,{id:cid(),from:connecting.from,to:nid,label:""}]);setConnecting(null);}};
-const onConnClick=(e,connId)=>{e.stopPropagation();setSelectedConn(connId);setSelected(null);const c=connections.find(x=>x.id===connId);if(c)setConnLabel(c.label||"");};
+const onNodeMouseDown=(e,nid)=>{
+  e.stopPropagation();
+  if(drawMode)return;
+  const node=nodes.find(n=>n.id===nid);if(!node)return;
+  const cp=toCanvas(e.clientX,e.clientY);
+  pushHistory();
+  setDragging({id:nid,ox:cp.x-node.x,oy:cp.y-node.y});
+  setSelected(nid);setSelectedConn(null);setSelectedShape(null);
+};
+const onShapeMouseDown=(e,shape)=>{
+  e.stopPropagation();
+  if(drawMode)return;
+  const cp=toCanvas(e.clientX,e.clientY);
+  pushHistory();
+  setDraggingShape({id:shape.id,ox:cp.x-shape.x,oy:cp.y-shape.y});
+  setSelectedShape(shape.id);setSelected(null);setSelectedConn(null);
+};
+const onPortClick=(e,nid)=>{
+  e.stopPropagation();
+  if(drawMode)return;
+  if(!connecting){setConnecting({from:nid});}
+  else{if(connecting.from!==nid&&!connections.find(c=>c.from===connecting.from&&c.to===nid)){pushHistory();setConnections(p=>[...p,{id:cid(),from:connecting.from,to:nid,label:""}]);}setConnecting(null);}
+};
+const onConnClick=(e,connId)=>{e.stopPropagation();setSelectedConn(connId);setSelected(null);setSelectedShape(null);const c=connections.find(x=>x.id===connId);if(c)setConnLabel(c.label||"");};
 const onDrop=e=>{e.preventDefault();const type=e.dataTransfer.getData("nodeType");if(type){const cp=toCanvas(e.clientX,e.clientY);addNode(type,cp.x,cp.y);}};
 const onDragOver=e=>e.preventDefault();
-const onCanvasDblClick=e=>{if(e.target===svgRef.current||e.target.classList.contains("canvas-bg")){const cp=toCanvas(e.clientX,e.clientY);addNode(addNodeType,cp.x,cp.y);}};
+const onCanvasDblClick=e=>{if(drawMode)return;if(e.target===svgRef.current||e.target.classList.contains("canvas-bg")){const cp=toCanvas(e.clientX,e.clientY);addNode(addNodeType,cp.x,cp.y);}};
 
-useEffect(()=>{const h=e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA")return;if(e.key==="Delete"||e.key==="Backspace"){if(selected)deleteNode(selected);if(selectedConn)deleteConnection(selectedConn);}if(e.key==="Escape"){setConnecting(null);setSelected(null);setSelectedConn(null);setEditingLabel(null);}if(e.key==="d"&&e.ctrlKey&&selected){e.preventDefault();duplicateNode(selected);}};window.addEventListener("keydown",h);return()=>window.removeEventListener("keydown",h);},[selected,selectedConn,nodes]);
+// Keyboard
+useEffect(()=>{
+  const h=e=>{
+    if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA")return;
+    if((e.key==="z"||e.key==="Z")&&(e.ctrlKey||e.metaKey)&&!e.shiftKey){e.preventDefault();undo();return;}
+    if((e.key==="y"&&(e.ctrlKey||e.metaKey))||((e.key==="z"||e.key==="Z")&&(e.ctrlKey||e.metaKey)&&e.shiftKey)){e.preventDefault();redo();return;}
+    if(e.key==="Delete"||e.key==="Backspace"){
+      if(selected)deleteNode(selected);
+      if(selectedConn)deleteConnection(selectedConn);
+      if(selectedShape)deleteShape(selectedShape);
+    }
+    if(e.key==="Escape"){setConnecting(null);setSelected(null);setSelectedConn(null);setSelectedShape(null);setEditingLabel(null);setEditingShape(null);setDrawMode(null);setDrawStart(null);setDrawCurrent(null);}
+    if(e.key==="d"&&e.ctrlKey&&selected){e.preventDefault();duplicateNode(selected);}
+    if(e.key==="f"&&(e.ctrlKey||e.metaKey)){e.preventDefault();fitToView();}
+  };
+  window.addEventListener("keydown",h);return()=>window.removeEventListener("keydown",h);
+},[selected,selectedConn,selectedShape,nodes,connections,shapes,drawMode]);
 
-const doAutoLayout=()=>{setNodes(autoLayout(nodes,connections,framework,cols));};
+// Load from URL hash on mount
+useEffect(()=>{
+  const hash=window.location.hash.slice(1);
+  if(hash){try{const d=JSON.parse(decodeURIComponent(atob(hash)));if(d.nodes)setNodes(d.nodes);if(d.connections)setConnections(d.connections);if(d.lanes)setLanes(d.lanes);if(d.framework)setFramework(d.framework);if(d.shapes)setShapes(d.shapes);showToast("Diagrama restaurado desde URL");}catch(e){}}
+},[]);
 
+// Fit to view
+const fitToView=()=>{
+  const allX=[],allY=[],allX2=[],allY2=[];
+  nodes.forEach(n=>{allX.push(n.x);allY.push(n.y);allX2.push(n.x+n.w);allY2.push(n.y+n.h);});
+  shapes.forEach(s=>{
+    if(s.kind==="freeLine"){allX.push(s.x1,s.x2);allY.push(s.y1,s.y2);allX2.push(s.x1,s.x2);allY2.push(s.y1,s.y2);}
+    else{allX.push(s.x);allY.push(s.y);allX2.push(s.x+(s.w||100));allY2.push(s.y+(s.h||40));}
+  });
+  if(allX.length===0)return;
+  const pad=80;
+  const minX=Math.min(...allX)-pad,minY=Math.min(...allY)-pad;
+  const maxX=Math.max(...allX2)+pad,maxY=Math.max(...allY2)+pad;
+  const cw=maxX-minX,ch=maxY-minY;
+  const r=svgRef.current?.getBoundingClientRect();if(!r)return;
+  const nz=Math.min(3,Math.max(.15,Math.min(r.width/cw,r.height/ch)*.95));
+  setPan({x:r.width/2-(minX+cw/2)*nz,y:r.height/2-(minY+ch/2)*nz});
+  setZoom(nz);
+};
+
+// Share
+const shareURL=()=>{
+  const data={framework,nodes,connections,lanes,shapes};
+  try{const encoded=btoa(encodeURIComponent(JSON.stringify(data)));const url=`${window.location.href.split('#')[0]}#${encoded}`;navigator.clipboard.writeText(url).then(()=>showToast("URL copiada al portapapeles ✓")).catch(()=>showToast("Error al copiar URL"));}
+  catch(e){showToast("Error al generar URL");}
+};
+
+// Exports
 const exportSVG=()=>{const el=svgRef.current;if(!el)return;const c=el.cloneNode(true);c.setAttribute("xmlns","http://www.w3.org/2000/svg");const b=new Blob([c.outerHTML],{type:"image/svg+xml"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=`flowforge-${framework}-${Date.now()}.svg`;a.click();URL.revokeObjectURL(u);};
-const exportJSON=()=>{const d={framework,nodes,connections,lanes};const b=new Blob([JSON.stringify(d,null,2)],{type:"application/json"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=`flowforge-${framework}-${Date.now()}.json`;a.click();URL.revokeObjectURL(u);};
-const importJSON=()=>{const i=document.createElement("input");i.type="file";i.accept=".json";i.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.nodes)setNodes(d.nodes);if(d.connections)setConnections(d.connections);if(d.lanes)setLanes(d.lanes);if(d.framework)setFramework(d.framework);setSelected(null);setSelectedConn(null);}catch(er){alert("Error: "+er.message);}};r.readAsText(f);};i.click();};
+const exportJSON=()=>{const d={framework,nodes,connections,lanes,shapes};const b=new Blob([JSON.stringify(d,null,2)],{type:"application/json"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=`flowforge-${framework}-${Date.now()}.json`;a.click();URL.revokeObjectURL(u);};
+const importJSON=()=>{const i=document.createElement("input");i.type="file";i.accept=".json";i.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);pushHistory();if(d.nodes)setNodes(d.nodes);if(d.connections)setConnections(d.connections);if(d.lanes)setLanes(d.lanes);if(d.framework)setFramework(d.framework);if(d.shapes)setShapes(d.shapes);setSelected(null);setSelectedConn(null);setSelectedShape(null);showToast("Diagrama importado ✓");}catch(er){showToast("Error al importar: "+er.message);}};r.readAsText(f);};i.click();};
 
-/* ═══ EXPORT: PNG ═══ */
 const exportPNG=()=>{
-if(nodes.length===0)return;
-const pad=40;
-const minX=Math.min(...nodes.map(n=>n.x))-pad;
-const minY=Math.min(...nodes.map(n=>n.y))-pad;
-const maxX=Math.max(...nodes.map(n=>n.x+n.w))+pad;
-const maxY=Math.max(...nodes.map(n=>n.y+n.h))+pad;
-const cw=maxX-minX;const ch=maxY-minY;const scale=2;
-const canvas=document.createElement("canvas");canvas.width=cw*scale;canvas.height=ch*scale;
-const ctx=canvas.getContext("2d");ctx.scale(scale,scale);
-ctx.fillStyle="#0e1017";ctx.fillRect(0,0,cw,ch);
-// Connections
-connections.forEach(c=>{const fn=nodes.find(n=>n.id===c.from);const tn=nodes.find(n=>n.id===c.to);if(!fn||!tn)return;
-const{fp,tp}=getAnchors(fn,tn);
-const fpx=fp.x-minX,fpy=fp.y-minY,tpx=tp.x-minX,tpy=tp.y-minY;
-const dist=Math.sqrt((tpx-fpx)**2+(tpy-fpy)**2);
-const tn2=Math.max(30,Math.min(dist*.4,100));
-let c1x=fpx,c1y=fpy,c2x=tpx,c2y=tpy;
-if(fp.dir==="right")c1x+=tn2;else if(fp.dir==="left")c1x-=tn2;else if(fp.dir==="down")c1y+=tn2;else c1y-=tn2;
-if(tp.dir==="left")c2x-=tn2;else if(tp.dir==="right")c2x+=tn2;else if(tp.dir==="up")c2y-=tn2;else c2y+=tn2;
-ctx.beginPath();ctx.strokeStyle="#4a4d60";ctx.lineWidth=1.5;
-ctx.moveTo(fpx,fpy);ctx.bezierCurveTo(c1x,c1y,c2x,c2y,tpx,tpy);ctx.stroke();
-const ax=tpx-c2x,ay=tpy-c2y;const al=Math.sqrt(ax*ax+ay*ay)||1;const ux=ax/al,uy=ay/al;
-ctx.fillStyle="#4a4d60";ctx.beginPath();ctx.moveTo(tpx,tpy);ctx.lineTo(tpx-ux*8-uy*4,tpy-uy*8+ux*4);ctx.lineTo(tpx-ux*8+uy*4,tpy-uy*8-ux*4);ctx.fill();
-if(c.label){ctx.fillStyle="#7a7c90";ctx.font="10px 'IBM Plex Mono',monospace";ctx.textAlign="center";ctx.fillText(c.label,(fpx+tpx)/2,(fpy+tpy)/2-4);}
-});
-// Nodes
-nodes.forEach(n=>{const x=n.x-minX,y=n.y-minY;
-ctx.fillStyle="#1a1d2a";ctx.strokeStyle=n.color||"#2a2d42";ctx.lineWidth=1.5;
-ctx.beginPath();ctx.roundRect(x,y,n.w,n.h,5);ctx.fill();ctx.stroke();
-ctx.fillStyle="#d8d6d0";ctx.font="500 12px 'IBM Plex Sans',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-ctx.fillText(n.label.length>20?n.label.slice(0,19)+"\u2026":n.label,x+n.w/2,y+n.h/2);
-ctx.fillStyle=n.color||"#4a8ac9";ctx.font="8px 'IBM Plex Mono',monospace";ctx.textAlign="left";ctx.fillText(n.type,x+8,y+13);
-if(n.metadata?.system){ctx.fillStyle="#4a8ac9";ctx.font="8px 'IBM Plex Mono',monospace";ctx.fillText(n.metadata.system,x+8,y+n.h-7);}
-if(n.metadata?.time){ctx.fillStyle="#d4a04a";ctx.textAlign="right";ctx.fillText(n.metadata.time,x+n.w-6,y+n.h-7);ctx.textAlign="left";}
-});
-// Title & branding
-ctx.fillStyle="#d4a04a";ctx.font="bold 14px 'IBM Plex Sans',sans-serif";ctx.textAlign="left";ctx.fillText("FlowForge PRO \u2014 "+fw?.label,10,20);
-ctx.fillStyle="#484a5c";ctx.font="10px 'IBM Plex Mono',monospace";ctx.fillText(nodes.length+" nodos \u00b7 "+connections.length+" conexiones",10,36);
-ctx.fillStyle="#7a7c90";ctx.font="italic 10px 'IBM Plex Sans',sans-serif";ctx.fillText("\u00abLos procesos existen para servir a las personas, no al rev\u00e9s.\u00bb",10,ch-24);
-ctx.fillStyle="#484a5c";ctx.font="9px 'IBM Plex Mono',monospace";ctx.fillText("Dise\u00f1ado por Rodrigo Vidal \u2014 rozoca.github.io/RV_PROFILE_STUDIO",10,ch-10);
-canvas.toBlob(blob=>{const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=`flowforge-${framework}-${Date.now()}.png`;a.click();URL.revokeObjectURL(u);},"image/png");
+  const allElems=[...nodes,...shapes.filter(s=>s.kind!=="freeLine")];const lineShapes=shapes.filter(s=>s.kind==="freeLine");
+  if(nodes.length===0)return;
+  const pad=50;
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  nodes.forEach(n=>{minX=Math.min(minX,n.x);minY=Math.min(minY,n.y);maxX=Math.max(maxX,n.x+n.w);maxY=Math.max(maxY,n.y+n.h);});
+  shapes.forEach(s=>{if(s.kind==="freeLine"){minX=Math.min(minX,s.x1,s.x2);minY=Math.min(minY,s.y1,s.y2);maxX=Math.max(maxX,s.x1,s.x2);maxY=Math.max(maxY,s.y1,s.y2);}else{minX=Math.min(minX,s.x);minY=Math.min(minY,s.y);maxX=Math.max(maxX,s.x+(s.w||100));maxY=Math.max(maxY,s.y+(s.h||40));}});
+  minX-=pad;minY-=pad;const cw=maxX-minX+pad;const ch=maxY-minY+pad;
+  const scale=2;const canvas=document.createElement("canvas");canvas.width=cw*scale;canvas.height=ch*scale;
+  const ctx=canvas.getContext("2d");ctx.scale(scale,scale);
+  ctx.fillStyle="#0e1017";ctx.fillRect(0,0,cw,ch);
+  // Draw shapes below nodes
+  shapes.forEach(s=>{
+    if(s.kind==="freeRect"){const r=parseInt((s.opacity*255)||30).toString(16).padStart(2,'0');ctx.fillStyle=`${s.color}${r}`;ctx.strokeStyle=s.color;ctx.lineWidth=1;ctx.setLineDash([8,4]);ctx.beginPath();ctx.roundRect(s.x-minX,s.y-minY,s.w,s.h,4);ctx.fill();ctx.stroke();ctx.setLineDash([]);}
+    if(s.kind==="freeCircle"){const r=parseInt((s.opacity*255)||30).toString(16).padStart(2,'0');ctx.fillStyle=`${s.color}${r}`;ctx.strokeStyle=s.color;ctx.lineWidth=1;ctx.setLineDash([8,4]);ctx.beginPath();ctx.ellipse(s.x-minX+s.w/2,s.y-minY+s.h/2,s.w/2,s.h/2,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.setLineDash([]);}
+    if(s.kind==="freeLine"){ctx.strokeStyle=s.color;ctx.lineWidth=s.width||2;ctx.setLineDash(s.dashed?[8,4]:[]);ctx.beginPath();ctx.moveTo(s.x1-minX,s.y1-minY);ctx.lineTo(s.x2-minX,s.y2-minY);ctx.stroke();ctx.setLineDash([]);}
+    if(s.kind==="freeText"){ctx.fillStyle=s.color||"#d8d6d0";ctx.font=`${s.fontSize||16}px 'IBM Plex Sans',sans-serif`;ctx.fillText(s.text||"",s.x-minX,s.y-minY+s.fontSize);}
+  });
+  connections.forEach(c=>{const fn=nodes.find(n=>n.id===c.from);const tn=nodes.find(n=>n.id===c.to);if(!fn||!tn)return;const{fp,tp}=getAnchors(fn,tn);const fpx=fp.x-minX,fpy=fp.y-minY,tpx=tp.x-minX,tpy=tp.y-minY;const dist=Math.sqrt((tpx-fpx)**2+(tpy-fpy)**2);const t=Math.max(30,Math.min(dist*.4,100));let c1x=fpx,c1y=fpy,c2x=tpx,c2y=tpy;if(fp.dir==="right")c1x+=t;else if(fp.dir==="left")c1x-=t;else if(fp.dir==="down")c1y+=t;else c1y-=t;if(tp.dir==="left")c2x-=t;else if(tp.dir==="right")c2x+=t;else if(tp.dir==="up")c2y-=t;else c2y+=t;ctx.beginPath();ctx.strokeStyle="#4a4d60";ctx.lineWidth=1.5;ctx.moveTo(fpx,fpy);ctx.bezierCurveTo(c1x,c1y,c2x,c2y,tpx,tpy);ctx.stroke();const ax=tpx-c2x,ay=tpy-c2y,al=Math.sqrt(ax*ax+ay*ay)||1,ux=ax/al,uy=ay/al;ctx.fillStyle="#4a4d60";ctx.beginPath();ctx.moveTo(tpx,tpy);ctx.lineTo(tpx-ux*8-uy*4,tpy-uy*8+ux*4);ctx.lineTo(tpx-ux*8+uy*4,tpy-uy*8-ux*4);ctx.fill();if(c.label){ctx.fillStyle="#7a7c90";ctx.font="10px 'IBM Plex Mono',monospace";ctx.textAlign="center";ctx.fillText(c.label,(fpx+tpx)/2,(fpy+tpy)/2-4);}});
+  nodes.forEach(n=>{const x=n.x-minX,y=n.y-minY;ctx.fillStyle="#1a1d2a";ctx.strokeStyle=n.color||"#2a2d42";ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x,y,n.w,n.h,5);ctx.fill();ctx.stroke();ctx.fillStyle="#d8d6d0";ctx.font="500 12px 'IBM Plex Sans',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(n.label.length>20?n.label.slice(0,19)+"…":n.label,x+n.w/2,y+n.h/2);ctx.fillStyle=n.color||"#4a8ac9";ctx.font="8px 'IBM Plex Mono',monospace";ctx.textAlign="left";ctx.fillText(n.type,x+6,y+12);if(n.metadata?.system){ctx.fillStyle="#4a8ac9";ctx.fillText(n.metadata.system,x+6,y+n.h-7);}if(n.metadata?.time){ctx.fillStyle="#d4a04a";ctx.textAlign="right";ctx.fillText(n.metadata.time,x+n.w-6,y+n.h-7);}});
+  ctx.fillStyle="#d4a04a";ctx.font="bold 13px sans-serif";ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.fillText("FlowForge PRO — "+fw?.label,10,20);
+  ctx.fillStyle="#484a5c";ctx.font="9px 'IBM Plex Mono',monospace";ctx.fillText("«Los procesos existen para servir a las personas, no al revés.» — Rodrigo Vidal",10,ch-10);
+  canvas.toBlob(blob=>{const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=`flowforge-${framework}-${Date.now()}.png`;a.click();URL.revokeObjectURL(u);},"image/png");
+  showToast("PNG exportado ✓");
 };
 
-/* ═══ EXPORT: PDF (jsPDF native vector) ═══ */
-const exportPDF=()=>{
-if(nodes.length===0||typeof window.jspdf==="undefined")return alert("jsPDF no cargado. Recarga la p\u00e1gina.");
-const{jsPDF}=window.jspdf;
-const pad=30;
-const minX=Math.min(...nodes.map(n=>n.x))-pad;const minY=Math.min(...nodes.map(n=>n.y))-pad;
-const maxX=Math.max(...nodes.map(n=>n.x+n.w))+pad;const maxY=Math.max(...nodes.map(n=>n.y+n.h))+pad;
-const cw=maxX-minX;const ch=maxY-minY;
-const landscape=cw>ch;
-const doc=new jsPDF({orientation:landscape?"landscape":"portrait",unit:"pt",format:"a4"});
-const pw=doc.internal.pageSize.getWidth();const ph=doc.internal.pageSize.getHeight();
-const sc=Math.min((pw-60)/cw,(ph-100)/ch,1.5);
-const ox=30;const oy=70;
-// Title
-doc.setFontSize(16);doc.setTextColor(40,40,50);doc.text("FlowForge PRO \u2014 "+fw?.label,ox,30);
-doc.setFontSize(9);doc.setTextColor(120,120,140);doc.text(nodes.length+" nodos \u00b7 "+connections.length+" conexiones \u00b7 Framework: "+framework.toUpperCase(),ox,45);
-// Analytics line
-const an=analytics;
-doc.text("Tiempo: "+fmtTime(an.totalTime)+" \u00b7 Coste: \u20ac"+an.totalCost.toLocaleString()+" \u00b7 Manual: "+an.manualRatio.toFixed(0)+"% \u00b7 Bottlenecks: "+an.bottlenecks.length+" \u00b7 Handoffs: "+an.handoffs,ox,57);
-// Connections
-doc.setDrawColor(100,100,120);doc.setLineWidth(0.8);
-connections.forEach(c=>{const fn=nodes.find(n=>n.id===c.from);const tn=nodes.find(n=>n.id===c.to);if(!fn||!tn)return;
-const{fp,tp}=getAnchors(fn,tn);
-const x1=(fp.x-minX)*sc+ox,y1=(fp.y-minY)*sc+oy;
-const x2=(tp.x-minX)*sc+ox,y2=(tp.y-minY)*sc+oy;
-doc.line(x1,y1,x2,y2);
-// Arrow
-const adx=x2-x1,ady=y2-y1,al=Math.sqrt(adx*adx+ady*ady)||1;
-const aux=adx/al,auy=ady/al;
-doc.setFillColor(100,100,120);
-doc.triangle(x2,y2,x2-aux*6-auy*3,y2-auy*6+aux*3,x2-aux*6+auy*3,y2-auy*6-aux*3,"F");
-if(c.label){doc.setFontSize(7);doc.setTextColor(100,100,130);doc.text(c.label,(x1+x2)/2,(y1+y2)/2-3,{align:"center"});}
-doc.setDrawColor(100,100,120);
-});
-// Nodes
-nodes.forEach(n=>{
-const x=(n.x-minX)*sc+ox;const y=(n.y-minY)*sc+oy;const w=n.w*sc;const h=n.h*sc;
-const hex=n.color||"#3a6a9a";const r=parseInt(hex.slice(1,3),16);const g=parseInt(hex.slice(3,5),16);const b=parseInt(hex.slice(5,7),16);
-doc.setFillColor(26,29,42);doc.setDrawColor(r,g,b);doc.setLineWidth(1);
-doc.roundedRect(x,y,w,h,3,3,"FD");
-doc.setFontSize(10*sc);doc.setTextColor(220,220,210);doc.text(n.label,x+w/2,y+h/2+3,{align:"center"});
-doc.setFontSize(6*sc);doc.setTextColor(r,g,b);doc.text(n.type.toUpperCase(),x+4,y+10);
-if(n.metadata?.owner){doc.setTextColor(74,201,122);doc.text(n.metadata.owner,x+4,y-3);}
-if(n.metadata?.system){doc.setTextColor(74,138,201);doc.text(n.metadata.system,x+4,y+h-4);}
-if(n.metadata?.time){doc.setTextColor(212,160,74);doc.text(n.metadata.time,x+w-4,y+h-4,{align:"right"});}
-});
-// Footer
-doc.setFontSize(7);doc.setTextColor(100,100,120);
-doc.text("Los procesos existen para servir a las personas, no al rev\u00e9s.",ox,ph-25);
-doc.text("Dise\u00f1ado por Rodrigo Vidal \u2014 rozoca.github.io/RV_PROFILE_STUDIO \u2014 "+new Date().toLocaleString("es-ES"),ox,ph-15);
-doc.save(`flowforge-${framework}-${Date.now()}.pdf`);
-};
-
-/* ═══ EXPORT: PPTX (PptxGenJS — proper scaling) ═══ */
-const exportPPTX=()=>{
-if(nodes.length===0||typeof PptxGenJS==="undefined")return alert("PptxGenJS no cargado. Recarga la p\u00e1gina.");
-const pptx=new PptxGenJS();pptx.layout="LAYOUT_WIDE";
-pptx.defineSlideMaster({title:"FF",background:{fill:"0B0C10"},margin:[0.5,0.5,0.5,0.5]});
-
-// Slide 1: Title
-const s1=pptx.addSlide({masterName:"FF"});
-s1.addText([{text:"\u2B21 ",options:{color:"D4A04A",fontSize:28}},{text:"FlowForge PRO",options:{color:"D8D6D0",fontSize:28,bold:true}}],{x:0.8,y:1.5,w:8,h:1});
-s1.addText(fw?.label+" \u2014 "+fw?.desc,{x:0.8,y:2.5,w:8,h:0.5,color:"7A7C90",fontSize:14,fontFace:"Arial"});
-s1.addText(nodes.length+" nodos \u00b7 "+connections.length+" conexiones",{x:0.8,y:3.2,w:8,h:0.4,color:"484A5C",fontSize:11,fontFace:"Courier New"});
-s1.addText([{text:"\u00abLos procesos existen para servir a las personas, no al rev\u00e9s.\u00bb",options:{color:"D4A04A",fontSize:12,italic:true}}],{x:0.8,y:4.3,w:8,h:0.5});
-s1.addText([{text:"Dise\u00f1ado por ",options:{color:"484A5C",fontSize:9}},{text:"Rodrigo Vidal",options:{color:"D4A04A",fontSize:9,bold:true}},{text:" \u2014 rozoca.github.io/RV_PROFILE_STUDIO",options:{color:"484A5C",fontSize:9}}],{x:0.8,y:6.3,w:8,h:0.3});
-s1.addText(new Date().toLocaleString("es-ES"),{x:0.8,y:6.7,w:4,h:0.3,color:"484A5C",fontSize:9,fontFace:"Courier New"});
-
-// Slide 2: Diagram — proper coordinate mapping
-const s2=pptx.addSlide({masterName:"FF"});
-s2.addText(fw?.label,{x:0.3,y:0.1,w:4,h:0.35,color:"D4A04A",fontSize:12,bold:true,fontFace:"Arial"});
-const slideW=12.5, slideH=6.2, margin=0.6, topOff=0.5;
-const usableW=slideW-margin*2, usableH=slideH-topOff-0.3;
-const pad=30;
-const bMinX=Math.min(...nodes.map(n=>n.x))-pad;
-const bMinY=Math.min(...nodes.map(n=>n.y))-pad;
-const bMaxX=Math.max(...nodes.map(n=>n.x+n.w))+pad;
-const bMaxY=Math.max(...nodes.map(n=>n.y+n.h))+pad;
-const bW=bMaxX-bMinX||1;const bH=bMaxY-bMinY||1;
-const sc2=Math.min(usableW/bW, usableH/bH);
-const toSlide=(px,py)=>({x:(px-bMinX)*sc2+margin, y:(py-bMinY)*sc2+topOff});
-
-// Draw connections as lines
-connections.forEach(c=>{
-const fn=nodes.find(n=>n.id===c.from);const tn=nodes.find(n=>n.id===c.to);if(!fn||!tn)return;
-const{fp,tp}=getAnchors(fn,tn);
-const p1=toSlide(fp.x,fp.y);const p2=toSlide(tp.x,tp.y);
-// PptxGenJS line needs positive w/h so use absolute + flip
-const lx=Math.min(p1.x,p2.x), ly=Math.min(p1.y,p2.y);
-const lw=Math.abs(p2.x-p1.x)||0.01, lh=Math.abs(p2.y-p1.y)||0.01;
-const flipH=p2.x<p1.x, flipV=p2.y<p1.y;
-s2.addShape("line",{x:lx,y:ly,w:lw,h:lh,flipH,flipV,
-  line:{color:"6A6D80",width:1.2,endArrowType:"triangle"}});
-if(c.label){
-  const lmx=(p1.x+p2.x)/2-0.3, lmy=(p1.y+p2.y)/2-0.12;
-  s2.addText(c.label,{x:lmx,y:lmy,w:0.6,h:0.22,color:"8A8CA0",fontSize:7,align:"center",fontFace:"Courier New"});
-}
-});
-
-// Draw nodes
-const shapeMap={process:"roundRect",decision:"diamond",start:"ellipse",end:"ellipse",
-data:"roundRect",document:"roundRect",system:"roundRect",manual:"roundRect",
-delay:"roundRect",subprocess:"roundRect"};
-nodes.forEach(n=>{
-const nw=n.w*sc2;const nh=n.h*sc2;
-const np=toSlide(n.x,n.y);
-const clr=(n.color||"#3a6a9a").replace("#","");
-const shape=shapeMap[n.type]||"roundRect";
-s2.addShape(shape,{x:np.x,y:np.y,w:Math.max(nw,0.4),h:Math.max(nh,0.25),
-  fill:{color:"1A1D2A"},line:{color:clr,width:1.2},rectRadius:0.04});
-// Label
-const fs=Math.max(7,Math.min(11, nw*6));
-s2.addText(n.label,{x:np.x,y:np.y,w:Math.max(nw,0.4),h:Math.max(nh,0.25),
-  color:"D8D6D0",fontSize:fs,align:"center",valign:"middle",fontFace:"Arial"});
-// Metadata badges below node
-const badges=[];
-if(n.metadata?.owner)badges.push({t:n.metadata.owner,c:"4AC97A"});
-if(n.metadata?.system)badges.push({t:n.metadata.system,c:"4A8AC9"});
-if(n.metadata?.time)badges.push({t:n.metadata.time,c:"D4A04A"});
-if(badges.length>0){
-  const badgeText=badges.map(b=>b.t).join(" \u00b7 ");
-  s2.addText(badgeText,{x:np.x,y:np.y+Math.max(nh,0.25)+0.02,w:Math.max(nw,0.4),h:0.18,
-    color:"7A7C90",fontSize:6,align:"center",fontFace:"Courier New"});
-}
-});
-
-// Slide 3: Analytics
-const s3=pptx.addSlide({masterName:"FF"});
-s3.addText("Process Analytics",{x:0.5,y:0.3,w:6,h:0.5,color:"D4A04A",fontSize:18,bold:true,fontFace:"Arial"});
-const an=analytics;
-const metrics=[
-["Tiempo Total",fmtTime(an.totalTime)],["Coste Total","\u20ac"+an.totalCost.toLocaleString()],
-["Procesos",String(an.processNodes)],["Decisiones",String(an.decisionNodes)],
-["Manual",an.manualRatio.toFixed(0)+"%"],["Automatizado",an.autoRatio.toFixed(0)+"%"],
-["Valor A\u00f1adido",an.vaRatio.toFixed(0)+"%"],["Handoffs",String(an.handoffs)],
-["Sistemas",an.systems.join(", ")||"--"],["Cuellos de botella",an.bottlenecks.map(b=>b.label).join(", ")||"Ninguno"],
-];
-metrics.forEach((m,i)=>{
-const row=Math.floor(i/2);const col=i%2;
-s3.addText(m[0],{x:0.5+col*6,y:1.2+row*0.7,w:2.5,h:0.3,color:"7A7C90",fontSize:10,fontFace:"Courier New"});
-s3.addText(m[1],{x:3+col*6,y:1.2+row*0.7,w:3,h:0.3,color:"D8D6D0",fontSize:12,bold:true,fontFace:"Arial"});
-});
-// Footer on all slides
-[s1,s2,s3].forEach(s=>{
-s.addText([{text:"Rodrigo Vidal",options:{color:"D4A04A",fontSize:7,bold:true}},{text:" \u2014 Clientes y equipos en el centro de cada decisi\u00f3n",options:{color:"484A5C",fontSize:7}}],{x:0.5,y:7.1,w:8,h:0.2});
-});
-pptx.writeFile({fileName:`flowforge-${framework}-${Date.now()}.pptx`});
-};
-
-/* ═══ EXPORT: Draw.io (.drawio) ═══ */
-const exportDrawio=()=>{
-if(nodes.length===0)return;
-const styleMap={
-process:"rounded=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;",
-decision:"rhombus;whiteSpace=wrap;fillColor=#fff2cc;strokeColor=#d6b656;",
-start:"ellipse;whiteSpace=wrap;fillColor=#d5e8d4;strokeColor=#82b366;",
-end:"ellipse;whiteSpace=wrap;fillColor=#f8cecc;strokeColor=#b85450;",
-data:"shape=cylinder3;whiteSpace=wrap;fillColor=#e1d5e7;strokeColor=#9673a6;",
-document:"shape=document;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;",
-system:"shape=hexagon;whiteSpace=wrap;fillColor=#fff2cc;strokeColor=#d6b656;perimeter=hexagonPerimeter2;",
-manual:"shape=trapezoid;whiteSpace=wrap;fillColor=#d5e8d4;strokeColor=#82b366;perimeter=trapezoidPerimeter;",
-delay:"shape=mxgraph.flowchart.delay;whiteSpace=wrap;fillColor=#f8cecc;strokeColor=#b85450;",
-subprocess:"rounded=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;",
-};
-let xml='<?xml version="1.0" encoding="UTF-8"?>\n<mxfile host="FlowForge PRO by Rodrigo Vidal">\n<diagram name="'+fw?.label+'">\n<mxGraphModel>\n<root>\n<mxCell id="0"/>\n<mxCell id="1" parent="0"/>\n';
-nodes.forEach(n=>{
-const st=styleMap[n.type]||styleMap.process;
-const tooltip=[n.metadata?.owner?"Owner: "+n.metadata.owner:"",n.metadata?.system?"System: "+n.metadata.system:"",n.metadata?.time?"Time: "+n.metadata.time:"",n.metadata?.cost?"Cost: "+n.metadata.cost:"",n.metadata?.notes||""].filter(Boolean).join("\\n");
-xml+=`<mxCell id="${n.id}" value="${n.label}" style="${st}" vertex="1" parent="1"${tooltip?' tooltip="'+tooltip+'"':''}>\n<mxGeometry x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" as="geometry"/>\n</mxCell>\n`;
-});
-connections.forEach(c=>{
-xml+=`<mxCell id="${c.id}" value="${c.label||""}" edge="1" source="${c.from}" target="${c.to}" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;">\n<mxGeometry relative="1" as="geometry"/>\n</mxCell>\n`;
-});
-xml+='</root>\n</mxGraphModel>\n</diagram>\n</mxfile>';
-const b=new Blob([xml],{type:"application/xml"});const u=URL.createObjectURL(b);
-const a=document.createElement("a");a.href=u;a.download=`flowforge-${framework}-${Date.now()}.drawio`;a.click();URL.revokeObjectURL(u);
-};
-
-/* ═══ EXPORT: BPMN 2.0 XML ═══ */
-const exportBPMN=()=>{
-if(nodes.length===0)return;
-const bpmnType={start:"bpmn:startEvent",end:"bpmn:endEvent",decision:"bpmn:exclusiveGateway",
-process:"bpmn:task",subprocess:"bpmn:subProcess",manual:"bpmn:manualTask",system:"bpmn:serviceTask",
-data:"bpmn:dataStoreReference",document:"bpmn:task",delay:"bpmn:intermediateCatchEvent"};
-let xml=`<?xml version="1.0" encoding="UTF-8"?>\n<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"\n  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"\n  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"\n  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"\n  id="Definitions_1" targetNamespace="http://flowforge.pro/bpmn">\n  <!-- Designed by Rodrigo Vidal - rozoca.github.io/RV_PROFILE_STUDIO -->\n  <!-- Los procesos existen para servir a las personas, no al reves -->\n\n`;
-xml+=`  <bpmn:process id="Process_${framework}" name="${fw?.label}" isExecutable="false">\n`;
-// Elements
-nodes.forEach(n=>{
-const tag=bpmnType[n.type]||"bpmn:task";
-const attrs=[`id="${n.id}"`,`name="${n.label}"`];
-if(n.type==="data"){xml+=`    <${tag} ${attrs.join(" ")}/>\n`;}
-else{
-xml+=`    <${tag} ${attrs.join(" ")}>\n`;
-// Documentation with metadata
-const doc=[n.metadata?.owner?"Owner: "+n.metadata.owner:"",n.metadata?.system?"System: "+n.metadata.system:"",n.metadata?.time?"Time: "+n.metadata.time:"",n.metadata?.cost?"Cost: "+n.metadata.cost:"",n.metadata?.raci?"RACI: "+n.metadata.raci:"",n.metadata?.notes||""].filter(Boolean).join("; ");
-if(doc)xml+=`      <bpmn:documentation>${doc}</bpmn:documentation>\n`;
-// Incoming/outgoing refs
-connections.filter(c=>c.to===n.id).forEach(c=>{xml+=`      <bpmn:incoming>${c.id}</bpmn:incoming>\n`;});
-connections.filter(c=>c.from===n.id).forEach(c=>{xml+=`      <bpmn:outgoing>${c.id}</bpmn:outgoing>\n`;});
-xml+=`    </${tag}>\n`;
-}});
-// Sequence flows
-connections.forEach(c=>{
-xml+=`    <bpmn:sequenceFlow id="${c.id}" name="${c.label||""}" sourceRef="${c.from}" targetRef="${c.to}"/>\n`;
-});
-xml+=`  </bpmn:process>\n\n`;
-// Diagram
-xml+=`  <bpmndi:BPMNDiagram id="BPMNDiagram_1">\n    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_${framework}">\n`;
-nodes.forEach(n=>{
-xml+=`      <bpmndi:BPMNShape id="Shape_${n.id}" bpmnElement="${n.id}">\n        <dc:Bounds x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}"/>\n      </bpmndi:BPMNShape>\n`;
-});
-connections.forEach(c=>{
-const fn=nodes.find(n=>n.id===c.from);const tn=nodes.find(n=>n.id===c.to);if(!fn||!tn)return;
-const{fp,tp}=getAnchors(fn,tn);
-xml+=`      <bpmndi:BPMNEdge id="Edge_${c.id}" bpmnElement="${c.id}">\n        <di:waypoint x="${fp.x}" y="${fp.y}"/>\n        <di:waypoint x="${tp.x}" y="${tp.y}"/>\n      </bpmndi:BPMNEdge>\n`;
-});
-xml+=`    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn:definitions>`;
-const b=new Blob([xml],{type:"application/xml"});const u=URL.createObjectURL(b);
-const a=document.createElement("a");a.href=u;a.download=`flowforge-${framework}-${Date.now()}.bpmn`;a.click();URL.revokeObjectURL(u);
-};
-
-const addLane=()=>{if(!newLaneName.trim())return;setLanes(p=>[...p,{id:`l${Date.now()}`,label:newLaneName.trim(),color:`hsl(${Math.random()*360},30%,20%)`}]);setNewLaneName("");};
-const removeLane=id=>setLanes(p=>p.filter(l=>l.id!==id));
+const doAutoLayout=()=>{pushHistory();setNodes(autoLayout(nodes,connections,cols));showToast("Layout optimizado ✓");};
+const resetCanvas=()=>{if(!window.confirm("¿Borrar todo el diagrama?"))return;pushHistory();setNodes([]);setConnections([]);setShapes([]);setSelected(null);setSelectedConn(null);setSelectedShape(null);setPan({x:40,y:40});setZoom(1);};
+const changeFramework=(fwId)=>{setFramework(fwId);setShowFwPicker(false);setPan({x:40,y:40});setZoom(1);if(fwId==="swimlane"&&lanes.length===0)setLanes(DEFAULT_LANES);};
+const addLane=()=>{if(!newLaneName.trim())return;setLanes(p=>[...p,{id:`l${Date.now()}`,label:newLaneName.trim(),color:`hsl(${Math.random()*360|0},30%,20%)`}]);setNewLaneName("");};
+const removeLane=(id)=>setLanes(p=>p.filter(l=>l.id!==id));
 const renameLane=(id,label)=>setLanes(p=>p.map(l=>l.id===id?{...l,label}:l));
-const changeFw=fwId=>{setFramework(fwId);setShowFwPicker(false);setPan({x:0,y:0});setZoom(1);if(fwId==="swimlane"&&lanes.length===0)setLanes(DEFAULT_LANES);};
-const resetCanvas=()=>{if(!window.confirm("\u00bfBorrar todo?"))return;setNodes([]);setConnections([]);setSelected(null);setSelectedConn(null);setPan({x:0,y:0});setZoom(1);};
 
 const selNode=nodes.find(n=>n.id===selected);
 const selConn=connections.find(c=>c.id===selectedConn);
-const btn=(on)=>({background:on?P.accent:"transparent",color:on?P.bg:P.textMuted,border:`1px solid ${on?P.accent:P.border}`,padding:"4px 10px",borderRadius:4,fontSize:10,fontFamily:mono,cursor:"pointer",transition:"all .15s",fontWeight:on?600:400});
+const selShape=shapes.find(s=>s.id===selectedShape);
+const canUndo=histIdxRef.current>0;
+const canRedo=histIdxRef.current<historyRef.current.length-1;
 
-const fmtTime=h=>{if(h>=8)return`${(h/8).toFixed(1)}d`;if(h>=1)return`${h.toFixed(1)}h`;return`${(h*60).toFixed(0)}min`;};
+const cursorStyle=drawMode?"crosshair":panning?"grabbing":dragging?"move":"default";
 
 return(
 <div style={{display:"flex",flexDirection:"column",height:"100vh",background:P.bg,color:P.text,fontFamily:sans,overflow:"hidden"}}>
 
+{/* TOAST */}
+{toast&&<div className={`toast ${toastVisible?"in":"out"}`}>{toast}</div>}
+
 {/* TOP BAR */}
-<header style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"7px 14px",borderBottom:`1px solid ${P.border}`,background:P.surface,flexShrink:0,zIndex:20,gap:8,flexWrap:"wrap"}}>
-<div style={{display:"flex",alignItems:"center",gap:12}}>
-<h1 style={{fontFamily:display,fontSize:17,fontWeight:900,margin:0,letterSpacing:"-.02em"}}><span style={{color:P.accent}}>{"\u2B21"}</span> FlowForge <span style={{color:P.accent,fontSize:10,fontFamily:mono,fontWeight:400}}>PRO</span></h1>
-<div style={{position:"relative"}}>
-<button onClick={()=>setShowFwPicker(!showFwPicker)} style={{background:P.surfaceAlt,border:`1px solid ${P.border}`,color:P.text,padding:"4px 12px",borderRadius:4,fontSize:11,fontFamily:mono,cursor:"pointer",display:"flex",alignItems:"center",gap:6}}>
-<span style={{fontSize:13}}>{fw?.icon}</span>{fw?.label}<span style={{fontSize:9,color:P.textDim}}>{"\u25BE"}</span>
-</button>
-{showFwPicker&&<div style={{position:"absolute",top:"100%",left:0,marginTop:4,background:P.surface,border:`1px solid ${P.border}`,borderRadius:6,padding:6,zIndex:100,width:280,boxShadow:"0 8px 30px rgba(0,0,0,.5)"}}>
-{FRAMEWORKS.map(f=><div key={f.id} onClick={()=>changeFw(f.id)} style={{padding:"7px 10px",borderRadius:4,cursor:"pointer",display:"flex",alignItems:"center",gap:10,background:framework===f.id?"rgba(212,160,74,.08)":"transparent"}}
-onMouseEnter={e=>e.currentTarget.style.background=framework===f.id?"rgba(212,160,74,.12)":P.surfaceHover} onMouseLeave={e=>e.currentTarget.style.background=framework===f.id?"rgba(212,160,74,.08)":"transparent"}>
-<span style={{fontSize:16,width:22,textAlign:"center"}}>{f.icon}</span>
-<div><div style={{fontSize:12,fontWeight:600,color:framework===f.id?P.accent:P.text}}>{f.label}</div><div style={{fontSize:9,color:P.textDim,marginTop:1}}>{f.desc}</div></div>
-</div>)}
-</div>}
-</div>
-</div>
-<div style={{display:"flex",alignItems:"center",gap:5,flexWrap:"wrap"}}>
-{connecting&&<span style={{fontSize:10,fontFamily:mono,color:P.accent,animation:"pulse 1.2s infinite",marginRight:6}}>{"\u25CF"} Conectando\u2026 ESC cancela</span>}
-<span style={{fontSize:9,fontFamily:mono,color:P.textDim,marginRight:4}}>{nodes.length}n {connections.length}c {Math.round(zoom*100)}%</span>
-<button onClick={doAutoLayout} style={btn(false)} title="Reorganizar nodos autom\u00e1ticamente">{"\u2B9A"} Auto-Layout</button>
-<button onClick={()=>setShowAnalytics(!showAnalytics)} style={btn(showAnalytics)}>{"\u25C8"} Analytics</button>
-{hasLanes&&<button onClick={()=>setShowLaneEditor(!showLaneEditor)} style={btn(showLaneEditor)}>Carriles ({lanes.length})</button>}
-<button onClick={()=>{setPan({x:0,y:0});setZoom(1);}} style={btn(false)}>Reset</button>
-<button onClick={importJSON} style={btn(false)}>Import</button>
-<div style={{position:"relative"}}>
-<button onClick={()=>setShowExportMenu(!showExportMenu)} style={btn(showExportMenu)}>{"\u2B07"} Export <span style={{fontSize:8,color:showExportMenu?P.bg:P.textDim}}>{"\u25BE"}</span></button>
-{showExportMenu&&<div style={{position:"absolute",top:"100%",right:0,marginTop:4,background:P.surface,border:`1px solid ${P.border}`,borderRadius:6,padding:6,zIndex:100,width:220,boxShadow:"0 8px 30px rgba(0,0,0,.5)"}}>
-<div style={{padding:"4px 8px",fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",letterSpacing:".05em"}}>Imagen / Documento</div>
-{[["PNG","Imagen r\u00e1ster 2x",exportPNG],["SVG","Vector editable",exportSVG],["PDF","Documento vector con analytics",exportPDF],["PPTX","Presentaci\u00f3n (3 slides)",exportPPTX]].map(([label,desc,fn])=>
-<div key={label} onClick={()=>{fn();setShowExportMenu(false);}} style={{padding:"6px 8px",borderRadius:4,cursor:"pointer",display:"flex",alignItems:"center",gap:8,transition:"background .1s"}}
-onMouseEnter={e=>e.currentTarget.style.background=P.surfaceHover} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-<span style={{fontSize:11,fontWeight:600,color:P.accent,fontFamily:mono,width:40}}>{label}</span>
-<span style={{fontSize:10,color:P.textMuted}}>{desc}</span>
-</div>)}
-<div style={{borderTop:`1px solid ${P.border}`,margin:"4px 0",padding:"4px 8px 2px",fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",letterSpacing:".05em"}}>Interoperabilidad</div>
-{[["JSON","FlowForge (reimportar)",exportJSON],[".drawio","Draw.io / Lucidchart / Visio",exportDrawio],["BPMN","BPMN 2.0 (Bizagi, Camunda)",exportBPMN]].map(([label,desc,fn])=>
-<div key={label} onClick={()=>{fn();setShowExportMenu(false);}} style={{padding:"6px 8px",borderRadius:4,cursor:"pointer",display:"flex",alignItems:"center",gap:8,transition:"background .1s"}}
-onMouseEnter={e=>e.currentTarget.style.background=P.surfaceHover} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-<span style={{fontSize:11,fontWeight:600,color:P.green,fontFamily:mono,width:40}}>{label}</span>
-<span style={{fontSize:10,color:P.textMuted}}>{desc}</span>
-</div>)}
-</div>}
-</div>
-<button onClick={resetCanvas} style={{...btn(false),color:P.red,borderColor:"rgba(201,74,74,.25)"}}>Limpiar</button>
-<button onClick={()=>setShowProps(!showProps)} style={btn(showProps)}>Panel</button>
-</div>
+<header style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"6px 14px",borderBottom:`1px solid ${P.border}`,background:P.surface,flexShrink:0,zIndex:20,gap:8}}>
+  <div style={{display:"flex",alignItems:"center",gap:10,flexShrink:0}}>
+    <h1 style={{fontFamily:display,fontSize:17,fontWeight:900,margin:0,letterSpacing:"-.02em"}}>
+      <span style={{color:P.accent}}>⬡</span> FlowForge
+    </h1>
+    {/* Framework picker */}
+    <div style={{position:"relative"}}>
+      <button onClick={()=>setShowFwPicker(!showFwPicker)} className="btn-icon" style={{display:"flex",alignItems:"center",gap:7,padding:"4px 12px"}}>
+        <span style={{fontSize:13}}>{fw?.icon}</span>{fw?.label}<span style={{fontSize:9,color:P.textDim}}>▾</span>
+      </button>
+      {showFwPicker&&(
+        <div style={{position:"absolute",top:"100%",left:0,marginTop:4,background:P.surface,border:`1px solid ${P.border}`,borderRadius:6,padding:5,zIndex:100,width:270,boxShadow:"0 8px 30px rgba(0,0,0,.5)"}}>
+          {FRAMEWORKS.map(f=>(
+            <div key={f.id} onClick={()=>changeFramework(f.id)}
+              style={{padding:"7px 10px",borderRadius:4,cursor:"pointer",display:"flex",alignItems:"center",gap:9,background:framework===f.id?"rgba(212,160,74,.08)":"transparent"}}
+              onMouseEnter={e=>e.currentTarget.style.background=framework===f.id?"rgba(212,160,74,.12)":P.surfaceHover}
+              onMouseLeave={e=>e.currentTarget.style.background=framework===f.id?"rgba(212,160,74,.08)":"transparent"}>
+              <span style={{fontSize:16,width:22,textAlign:"center"}}>{f.icon}</span>
+              <div><div style={{fontSize:12,fontWeight:600,color:framework===f.id?P.accent:P.text}}>{f.label}</div><div style={{fontSize:9,color:P.textDim,marginTop:1}}>{f.desc}</div></div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+    {/* Undo / Redo */}
+    <div style={{display:"flex",gap:3}}>
+      <button onClick={undo} disabled={!canUndo} title="Deshacer (Ctrl+Z)" className="btn-icon" style={{padding:"4px 8px",fontSize:14,opacity:canUndo?1:.3}}>↩</button>
+      <button onClick={redo} disabled={!canRedo} title="Rehacer (Ctrl+Y)" className="btn-icon" style={{padding:"4px 8px",fontSize:14,opacity:canRedo?1:.3}}>↪</button>
+    </div>
+  </div>
+
+  <div style={{display:"flex",alignItems:"center",gap:5,flexWrap:"wrap"}}>
+    {connecting&&<span style={{fontSize:10,fontFamily:mono,color:P.accent,animation:"pulse 1.2s infinite",marginRight:4}}>● Conectando… ESC cancela</span>}
+    {drawMode&&<span style={{fontSize:10,fontFamily:mono,color:P.blue,animation:"pulse 1.2s infinite",marginRight:4}}>✏ Dibujando {drawMode.replace("free","")}… ESC cancela</span>}
+    <span style={{fontSize:9,fontFamily:mono,color:P.textDim,marginRight:4}}>{nodes.length}n · {connections.length}c · {shapes.length}f · {Math.round(zoom*100)}%</span>
+    {hasLanes&&<button onClick={()=>setShowLaneEditor(!showLaneEditor)} className={`btn-icon${showLaneEditor?" active":""}`}>Carriles ({lanes.length})</button>}
+    <button onClick={()=>setConnStyle(s=>s==="curved"?"straight":"curved")} className={`btn-icon${connStyle==="straight"?" active":""}`} title="Estilo de conexión">{connStyle==="curved"?"~—":"—"} Conex.</button>
+    <button onClick={fitToView} className="btn-icon" title="Ajustar vista (Ctrl+F)">⊙ Centrar</button>
+    <button onClick={doAutoLayout} className="btn-icon">⊞ Layout</button>
+    <button onClick={()=>setShowAnalytics(!showAnalytics)} className={`btn-icon${showAnalytics?" active":""}`}>∑ Analítica</button>
+    <button onClick={shareURL} className="btn-icon" title="Compartir vía URL">⇧ Compartir</button>
+    <button onClick={importJSON} className="btn-icon">↑ Importar</button>
+    <div style={{position:"relative"}}>
+      <button onClick={()=>setShowExportMenu(!showExportMenu)} className={`btn-icon${showExportMenu?" active":""}`}>↓ Exportar ▾</button>
+      {showExportMenu&&(
+        <div style={{position:"absolute",top:"100%",right:0,marginTop:3,background:P.surface,border:`1px solid ${P.border}`,borderRadius:5,padding:4,zIndex:100,minWidth:120,boxShadow:"0 6px 20px rgba(0,0,0,.4)"}}>
+          {[["SVG","Vectorial"],["PNG","Imagen"],["JSON","Datos"]].map(([fmt,desc])=>(
+            <div key={fmt} onClick={()=>{fmt==="SVG"?exportSVG():fmt==="PNG"?exportPNG():exportJSON();setShowExportMenu(false);}}
+              style={{padding:"6px 12px",cursor:"pointer",fontSize:11,fontFamily:mono,color:P.textMuted,display:"flex",justifyContent:"space-between",gap:12,borderRadius:3}}
+              onMouseEnter={e=>e.currentTarget.style.background=P.surfaceHover} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+              <span style={{color:P.text}}>{fmt}</span><span style={{fontSize:9,color:P.textDim}}>{desc}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+    <button onClick={()=>{setPan({x:40,y:40});setZoom(1);}} className="btn-icon">↺ Vista</button>
+    <button onClick={resetCanvas} className="btn-icon" style={{color:P.red,borderColor:"rgba(201,74,74,.3)"}}>✕ Limpiar</button>
+    <button onClick={()=>setShowProps(!showProps)} className={`btn-icon${showProps?" active":""}`}>▤ Panel</button>
+  </div>
 </header>
 
-{/* ANALYTICS BAR */}
-{showAnalytics&&nodes.length>0&&(
-<div style={{padding:"10px 14px",borderBottom:`1px solid ${P.border}`,background:P.surfaceAlt,flexShrink:0,overflowX:"auto"}}>
-<div style={{display:"flex",gap:8,alignItems:"stretch",flexWrap:"nowrap",minWidth:"max-content"}}>
-<div className="metric-card"><div className="metric-label">Tiempo Total</div><div className="metric-val" style={{color:P.accent}}>{fmtTime(analytics.totalTime)}</div></div>
-<div className="metric-card"><div className="metric-label">Coste Total</div><div className="metric-val" style={{color:P.green}}>{analytics.totalCost>0?`\u20ac${analytics.totalCost.toLocaleString()}`:"--"}</div></div>
-<div className="metric-card"><div className="metric-label">Procesos</div><div className="metric-val" style={{color:P.blue}}>{analytics.processNodes}</div></div>
-<div className="metric-card"><div className="metric-label">Decisiones</div><div className="metric-val" style={{color:P.orange}}>{analytics.decisionNodes}</div></div>
-<div className="metric-card"><div className="metric-label">Esperas</div><div className="metric-val" style={{color:P.red}}>{analytics.delayNodes}</div><div style={{fontSize:9,fontFamily:mono,color:P.textDim}}>{fmtTime(analytics.totalDelay)}</div></div>
-<div className="metric-card"><div className="metric-label">Tiempo medio</div><div className="metric-val" style={{color:P.textMuted}}>{fmtTime(analytics.avgTime)}</div></div>
-<div className="metric-card"><div className="metric-label">Valor A\u00f1adido</div><div className="metric-val" style={{color:analytics.vaRatio>60?P.green:analytics.vaRatio>30?P.orange:P.red}}>{analytics.vaRatio.toFixed(0)}%</div></div>
-<div className="metric-card"><div className="metric-label">Handoffs</div><div className="metric-val" style={{color:analytics.handoffs>3?P.red:P.textMuted}}>{analytics.handoffs}</div></div>
-<div className="metric-card"><div className="metric-label">{"\u{1F9D1}"} Manual</div><div className="metric-val" style={{color:analytics.manualRatio>50?P.red:analytics.manualRatio>25?P.orange:P.green}}>{analytics.manualRatio.toFixed(0)}%</div><div style={{fontSize:8,fontFamily:mono,color:P.textDim}}>{analytics.manualCount}/{analytics.actionCount} pasos</div></div>
-<div className="metric-card"><div className="metric-label">{"\u2699"} Automatizado</div><div className="metric-val" style={{color:analytics.autoRatio>60?P.green:analytics.autoRatio>30?P.accent:P.red}}>{analytics.autoRatio.toFixed(0)}%</div><div style={{fontSize:8,fontFamily:mono,color:P.textDim}}>{analytics.autoCount}/{analytics.actionCount} pasos</div></div>
-<div className="metric-card"><div className="metric-label">Sistemas</div><div className="metric-val" style={{color:P.purple}}>{analytics.systems.length}</div>{analytics.systems.length>0&&<div style={{fontSize:8,fontFamily:mono,color:P.textDim,marginTop:2}}>{analytics.systems.join(", ")}</div>}</div>
-{analytics.bottlenecks.length>0&&(
-<div className="metric-card" style={{borderColor:"rgba(201,74,74,.3)",minWidth:140}}>
-<div className="metric-label" style={{color:P.red}}>{"\u26A0"} Cuellos de botella</div>
-<div style={{marginTop:4}}>{analytics.bottlenecks.map((b,i)=><span key={i} className="bottleneck-tag">{b.label} ({b.metadata?.time})</span>)}</div>
-</div>)}
-{analytics.orphans.length>0&&(
-<div className="metric-card" style={{borderColor:"rgba(212,160,74,.3)"}}>
-<div className="metric-label" style={{color:P.accent}}>{"\u26A0"} Sin conectar</div>
-<div style={{marginTop:4}}>{analytics.orphans.map((o,i)=><span key={i} style={{fontSize:10,fontFamily:mono,color:P.accent,marginRight:6}}>{o.label}</span>)}</div>
-</div>)}
-</div>
-</div>
-)}
-
-{/* NODE TOOLBAR */}
-<div style={{display:"flex",alignItems:"center",gap:5,padding:"5px 14px",borderBottom:`1px solid ${P.border}`,background:P.surface,flexShrink:0,overflowX:"auto"}}>
-<span style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",letterSpacing:".06em",marginRight:4,flexShrink:0}}>NODOS</span>
-{NODE_TYPES.map(nt=>(
-<div key={nt.id} className="tbi" draggable="true" onDragStart={e=>e.dataTransfer.setData("nodeType",nt.id)}
-onClick={()=>setAddNodeType(nt.id)} style={{borderColor:addNodeType===nt.id?P.accent:undefined,color:addNodeType===nt.id?P.text:undefined}}>
-<span style={{width:9,height:9,borderRadius:nt.shape==="circle"?"50%":nt.shape==="diamond"?0:2,background:nt.color,display:"inline-block",transform:nt.shape==="diamond"?"rotate(45deg) scale(.7)":"none"}}/>
-{nt.label}
-</div>))}
-<div style={{fontSize:8,fontFamily:mono,color:P.textDim,marginLeft:"auto",flexShrink:0}}>Drag o DblClick canvas {"\u00b7"} {"\u25CF"} conectar {"\u00b7"} Del borrar</div>
+{/* NODE + SHAPE TOOLBAR */}
+<div style={{display:"flex",alignItems:"center",gap:4,padding:"5px 14px",borderBottom:`1px solid ${P.border}`,background:P.surfaceAlt,flexShrink:0,overflowX:"auto",flexWrap:"nowrap"}}>
+  <span style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",letterSpacing:".06em",marginRight:4,flexShrink:0}}>NODOS</span>
+  {NODE_TYPES.map(nt=>(
+    <div key={nt.id} className="tbi" draggable onDragStart={e=>e.dataTransfer.setData("nodeType",nt.id)}>
+      <span style={{width:9,height:9,borderRadius:nt.shape==="circle"?"50%":nt.shape==="diamond"?0:2,background:nt.color,display:"inline-block",transform:nt.shape==="diamond"?"rotate(45deg) scale(.7)":"none",flexShrink:0}}/>
+      {nt.label}
+    </div>
+  ))}
+  <div style={{width:1,height:20,background:P.border,margin:"0 6px",flexShrink:0}}/>
+  <span style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",letterSpacing:".06em",marginRight:4,flexShrink:0}}>FORMAS</span>
+  {DRAW_TOOLS.map(t=>(
+    <button key={t.mode} className={`shapetool${drawMode===t.mode?" active":""}`}
+      onClick={()=>setDrawMode(drawMode===t.mode?null:t.mode)}>
+      {t.icon} {t.label}
+    </button>
+  ))}
+  <div style={{fontSize:8,fontFamily:mono,color:P.textDim,marginLeft:"auto",flexShrink:0}}>Arrastra · DblClick añade · Del borra · Ctrl+Z deshace</div>
 </div>
 
 {/* LANE EDITOR */}
 {showLaneEditor&&hasLanes&&(
-<div style={{padding:"8px 14px",borderBottom:`1px solid ${P.border}`,background:P.surface,display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
-<span style={{fontSize:9,fontFamily:mono,color:P.textMuted,textTransform:"uppercase"}}>Carriles:</span>
-{lanes.map(l=><div key={l.id} style={{display:"flex",alignItems:"center",gap:3,background:P.surfaceAlt,border:`1px solid ${P.border}`,borderRadius:4,padding:"2px 7px"}}>
-<input value={l.label} onChange={e=>renameLane(l.id,e.target.value)} style={{background:"transparent",border:"none",color:P.text,fontSize:11,fontFamily:sans,outline:"none",width:80}}/>
-<button onClick={()=>removeLane(l.id)} style={{background:"transparent",border:"none",color:P.red,fontSize:11,cursor:"pointer",padding:"0 2px"}}>{"\u00d7"}</button>
-</div>)}
-<input value={newLaneName} onChange={e=>setNewLaneName(e.target.value)} placeholder="Nuevo\u2026" onKeyDown={e=>e.key==="Enter"&&addLane()} style={{background:P.bg,border:`1px solid ${P.border}`,color:P.text,borderRadius:4,padding:"2px 7px",fontSize:11,fontFamily:sans,outline:"none",width:90}}/>
-<button onClick={addLane} style={{background:P.accent,color:P.bg,border:"none",borderRadius:4,padding:"2px 10px",fontSize:10,fontFamily:mono,fontWeight:600,cursor:"pointer"}}>+</button>
-</div>
+  <div style={{padding:"8px 14px",borderBottom:`1px solid ${P.border}`,background:P.surface,display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
+    <span style={{fontSize:9,fontFamily:mono,color:P.textMuted,textTransform:"uppercase"}}>Carriles:</span>
+    {lanes.map(l=>(
+      <div key={l.id} style={{display:"flex",alignItems:"center",gap:3,background:P.surfaceAlt,border:`1px solid ${P.border}`,borderRadius:4,padding:"2px 7px"}}>
+        <input value={l.label} onChange={e=>renameLane(l.id,e.target.value)} style={{background:"transparent",border:"none",color:P.text,fontSize:11,outline:"none",width:80}}/>
+        <button onClick={()=>removeLane(l.id)} style={{background:"transparent",border:"none",color:P.red,fontSize:12,cursor:"pointer"}}>×</button>
+      </div>
+    ))}
+    <input value={newLaneName} onChange={e=>setNewLaneName(e.target.value)} placeholder="Nuevo carril…" onKeyDown={e=>e.key==="Enter"&&addLane()} style={{background:P.bg,border:`1px solid ${P.border}`,color:P.text,borderRadius:4,padding:"2px 7px",fontSize:11,outline:"none",width:100}}/>
+    <button onClick={addLane} style={{background:P.accent,color:P.bg,border:"none",borderRadius:4,padding:"2px 10px",fontSize:10,fontFamily:mono,fontWeight:700,cursor:"pointer"}}>+</button>
+  </div>
+)}
+
+{/* ANALYTICS BAR */}
+{showAnalytics&&nodes.length>0&&(
+  <div style={{padding:"8px 14px",borderBottom:`1px solid ${P.border}`,background:"rgba(212,160,74,.04)",display:"flex",gap:12,alignItems:"center",flexWrap:"wrap",animation:"fadeIn .3s ease"}}>
+    {[
+      ["Tiempo",fmtTime(analytics.totalTime),P.accent],
+      ["Coste","€"+analytics.totalCost.toLocaleString(),P.green],
+      ["Procesos",analytics.processNodes,P.blue],
+      ["Manual",analytics.manualRatio.toFixed(0)+"%",P.orange],
+      ["VA%",analytics.vaRatio.toFixed(0)+"%",P.green],
+      ["Handoffs",analytics.handoffs,P.purple],
+      ["Bottlenecks",analytics.bottlenecks.length,analytics.bottlenecks.length>0?P.red:P.textMuted],
+      ["Huérfanos",analytics.orphans.length,analytics.orphans.length>0?P.orange:P.textMuted],
+    ].map(([label,val,color])=>(
+      <div key={label} style={{display:"flex",flexDirection:"column",minWidth:60}}>
+        <span style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",letterSpacing:".04em"}}>{label}</span>
+        <span style={{fontSize:16,fontWeight:700,fontFamily:mono,color}}>{val}</span>
+      </div>
+    ))}
+    {analytics.systems.length>0&&<div style={{fontSize:9,fontFamily:mono,color:P.textDim,marginLeft:"auto"}}>Sistemas: {analytics.systems.join(", ")}</div>}
+  </div>
 )}
 
 <div style={{display:"flex",flex:1,overflow:"hidden"}}>
-{/* SVG CANVAS */}
+{/* CANVAS */}
 <div style={{flex:1,position:"relative",overflow:"hidden"}}>
-<svg ref={svgRef} width="100%" height="100%"
-onMouseDown={onCanvasMouseDown} onMouseMove={onCanvasMouseMove} onMouseUp={onCanvasMouseUp} onMouseLeave={onCanvasMouseUp}
-onWheel={onWheel} onDrop={onDrop} onDragOver={onDragOver} onDoubleClick={onCanvasDblClick}
-style={{background:P.canvas,cursor:panning?"grabbing":dragging?"move":connecting?"crosshair":"default"}}>
-<defs>
-<marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill={P.connection}/></marker>
-<marker id="arrow-a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill={P.accent}/></marker>
-<pattern id="grid" width={GRID*zoom} height={GRID*zoom} patternUnits="userSpaceOnUse" patternTransform={`translate(${pan.x%(GRID*zoom)},${pan.y%(GRID*zoom)})`}><circle cx={GRID*zoom/2} cy={GRID*zoom/2} r={.5} fill={P.textDim} opacity={.3}/></pattern>
-</defs>
-<rect className="canvas-bg" width="100%" height="100%" fill="url(#grid)"/>
-<g transform={`translate(${pan.x},${pan.y}) scale(${zoom})`}>
+  <svg ref={svgRef} width="100%" height="100%"
+    onMouseDown={onCanvasMouseDown} onMouseMove={onCanvasMouseMove} onMouseUp={onCanvasMouseUp} onMouseLeave={onCanvasMouseUp}
+    onWheel={onWheel} onDrop={onDrop} onDragOver={onDragOver} onDoubleClick={onCanvasDblClick}
+    style={{background:P.canvas,cursor:cursorStyle}}>
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 Z" fill={P.connection}/></marker>
+      <marker id="arrow-active" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 Z" fill={P.accent}/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 Z" fill={P.blue}/></marker>
+      <pattern id="grid" width={GRID*zoom} height={GRID*zoom} patternUnits="userSpaceOnUse" patternTransform={`translate(${pan.x%(GRID*zoom)}, ${pan.y%(GRID*zoom)})`}>
+        <circle cx={GRID*zoom/2} cy={GRID*zoom/2} r={0.5} fill={P.textDim} opacity={.25}/>
+      </pattern>
+    </defs>
+    <rect className="canvas-bg" width="100%" height="100%" fill="url(#grid)"/>
 
-{/* Columns */}
-{hasCols&&cols.map((col,i)=><g key={col.id}>
-<rect x={i*colWidth} y={0} width={colWidth} height={canvasH} fill={`${col.color}08`} stroke={`${col.color}20`} strokeWidth={.5}/>
-<rect x={i*colWidth} y={0} width={colWidth} height={34} fill={`${col.color}18`}/>
-<text x={i*colWidth+colWidth/2} y={21} textAnchor="middle" fill={col.color} fontSize={11} fontFamily={mono} fontWeight={600} letterSpacing=".07em">{col.label.toUpperCase()}</text>
-<text x={i*colWidth+colWidth/2} y={48} textAnchor="middle" fill={P.textDim} fontSize={8} fontFamily={mono}>{col.id}</text>
-</g>)}
+    <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
+      {/* Framework columns */}
+      {hasCols&&cols.map((col,i)=>(
+        <g key={col.id}>
+          <rect x={i*colWidth} y={0} width={colWidth} height={canvasH} fill={`${col.color}08`} stroke={`${col.color}20`} strokeWidth={.5}/>
+          <rect x={i*colWidth} y={0} width={colWidth} height={34} fill={`${col.color}18`}/>
+          <text x={i*colWidth+colWidth/2} y={21} textAnchor="middle" fill={col.color} fontSize={11} fontFamily={mono} fontWeight={600} letterSpacing=".08em">{col.label.toUpperCase()}</text>
+        </g>
+      ))}
 
-{/* Lanes */}
-{hasLanes&&lanes.map((lane,i)=><g key={lane.id}>
-<rect x={0} y={60+i*laneHeight} width={4000} height={laneHeight} fill={i%2===0?"rgba(255,255,255,.01)":"rgba(255,255,255,.025)"} stroke={P.border} strokeWidth={.5}/>
-<rect x={0} y={60+i*laneHeight} width={100} height={laneHeight} fill={lane.color||P.surfaceAlt}/>
-<text x={50} y={60+i*laneHeight+laneHeight/2} textAnchor="middle" dominantBaseline="middle" fill={P.text} fontSize={10} fontFamily={mono} fontWeight={600}
-transform={`rotate(-90,50,${60+i*laneHeight+laneHeight/2})`}>{lane.label.toUpperCase()}</text>
-</g>)}
+      {/* Swim lanes */}
+      {hasLanes&&lanes.map((lane,i)=>(
+        <g key={lane.id}>
+          <rect x={0} y={60+i*laneHeight} width={4000} height={laneHeight} fill={i%2===0?"rgba(255,255,255,.01)":"rgba(255,255,255,.025)"} stroke={P.border} strokeWidth={.5}/>
+          <rect x={0} y={60+i*laneHeight} width={110} height={laneHeight} fill={lane.color||P.surfaceAlt}/>
+          <text x={55} y={60+i*laneHeight+laneHeight/2} textAnchor="middle" dominantBaseline="middle" fill={P.text} fontSize={10} fontFamily={mono} fontWeight={600} letterSpacing=".04em" transform={`rotate(-90, 55, ${60+i*laneHeight+laneHeight/2})`}>{lane.label.toUpperCase()}</text>
+        </g>
+      ))}
 
-{/* Connections */}
-{connections.map(conn=>{
-const fn=nodes.find(n=>n.id===conn.from),tn=nodes.find(n=>n.id===conn.to);if(!fn||!tn)return null;
-const{fp,tp}=getAnchors(fn,tn);
-const isSel=selectedConn===conn.id;const path=getSmartPath(fp,tp);const mx=(fp.x+tp.x)/2,my=(fp.y+tp.y)/2;
-// Highlight bottleneck connections
-const isToBottleneck=analytics.bottlenecks.some(b=>b.id===conn.to);
-const strokeColor=isSel?P.accent:isToBottleneck?"rgba(201,74,74,.6)":P.connection;
-return<g key={conn.id}>
-<path d={path} fill="none" stroke="transparent" strokeWidth={12} onClick={e=>onConnClick(e,conn.id)} className="conn-path"/>
-<path d={path} fill="none" stroke={strokeColor} strokeWidth={isSel?2.5:1.5} markerEnd={isSel?"url(#arrow-a)":"url(#arrow)"} pointerEvents="none" strokeDasharray={conn.label?.includes("?")?"6,3":"none"}/>
-{conn.label&&<g><rect x={mx-conn.label.length*3.2-6} y={my-9} width={conn.label.length*6.4+12} height={16} rx={3} fill={P.surface} stroke={P.border} strokeWidth={.5}/><text x={mx} y={my+1} textAnchor="middle" dominantBaseline="middle" fill={P.textMuted} fontSize={9} fontFamily={mono}>{conn.label}</text></g>}
-</g>;})}
+      {/* FREE SHAPES LAYER (below nodes) */}
+      {shapes.map(s=>{
+        const isSel=selectedShape===s.id;
+        if(s.kind==="freeRect")return(
+          <g key={s.id} onClick={e=>{e.stopPropagation();setSelectedShape(s.id);setSelected(null);setSelectedConn(null);}}
+            onMouseDown={e=>onShapeMouseDown(e,s)} style={{cursor:"move"}}>
+            <rect x={s.x} y={s.y} width={s.w||100} height={s.h||60} fill={hexOpacity(s.color,s.opacity||.12)} stroke={isSel?P.accent:s.color} strokeWidth={isSel?2:1} strokeDasharray="8,4" rx={4}/>
+            {isSel&&<rect x={s.x-3} y={s.y-3} width={(s.w||100)+6} height={(s.h||60)+6} fill="none" stroke={P.accent} strokeWidth={.8} strokeDasharray="3,2" rx={6} opacity={.5}/>}
+            {s.text&&<text x={s.x+(s.w||100)/2} y={s.y+(s.h||60)/2} textAnchor="middle" dominantBaseline="middle" fill={s.color} fontSize={11} fontFamily={sans} style={{pointerEvents:"none"}}>{s.text}</text>}
+          </g>
+        );
+        if(s.kind==="freeCircle")return(
+          <g key={s.id} onClick={e=>{e.stopPropagation();setSelectedShape(s.id);setSelected(null);setSelectedConn(null);}}
+            onMouseDown={e=>onShapeMouseDown(e,s)} style={{cursor:"move"}}>
+            <ellipse cx={s.x+(s.w||80)/2} cy={s.y+(s.h||80)/2} rx={(s.w||80)/2} ry={(s.h||80)/2} fill={hexOpacity(s.color,s.opacity||.12)} stroke={isSel?P.accent:s.color} strokeWidth={isSel?2:1} strokeDasharray="8,4"/>
+            {isSel&&<ellipse cx={s.x+(s.w||80)/2} cy={s.y+(s.h||80)/2} rx={(s.w||80)/2+4} ry={(s.h||80)/2+4} fill="none" stroke={P.accent} strokeWidth={.8} strokeDasharray="3,2" opacity={.5}/>}
+          </g>
+        );
+        if(s.kind==="freeLine")return(
+          <g key={s.id} onClick={e=>{e.stopPropagation();setSelectedShape(s.id);setSelected(null);setSelectedConn(null);}}>
+            <line x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke="transparent" strokeWidth={14} style={{cursor:"pointer"}}/>
+            <line x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={isSel?P.accent:s.color} strokeWidth={s.width||2} strokeDasharray={s.dashed?"8,4":"none"} markerEnd="url(#arrow-blue)" style={{pointerEvents:"none"}}/>
+            {isSel&&<>
+              <circle cx={s.x1} cy={s.y1} r={6} fill={P.blue} stroke={P.bg} strokeWidth={2} style={{cursor:"move"}} onMouseDown={e=>{e.stopPropagation();pushHistory();setDraggingLineEnd({id:s.id,point:1});}}/>
+              <circle cx={s.x2} cy={s.y2} r={6} fill={P.blue} stroke={P.bg} strokeWidth={2} style={{cursor:"move"}} onMouseDown={e=>{e.stopPropagation();pushHistory();setDraggingLineEnd({id:s.id,point:2});}}/>
+            </>}
+          </g>
+        );
+        if(s.kind==="freeText")return(
+          <g key={s.id} onClick={e=>{e.stopPropagation();setSelectedShape(s.id);setSelected(null);setSelectedConn(null);}}
+            onMouseDown={e=>onShapeMouseDown(e,s)} onDoubleClick={e=>{e.stopPropagation();setEditingShape(s.id);setTempLabel(s.text||"");}}
+            style={{cursor:"move"}}>
+            {isSel&&<rect x={s.x-4} y={s.y-4} width={Math.max((s.text||"T").length*(s.fontSize||16)*.6,40)+8} height={(s.fontSize||16)+10} fill="transparent" stroke={P.accent} strokeWidth={1} strokeDasharray="3,2" rx={2}/>}
+            {editingShape===s.id?(
+              <foreignObject x={s.x} y={s.y-2} width={300} height={(s.fontSize||16)+12}>
+                <input value={tempLabel} onChange={e=>setTempLabel(e.target.value)}
+                  onBlur={()=>{updateShape(s.id,{text:tempLabel});setEditingShape(null);}}
+                  onKeyDown={e=>{if(e.key==="Enter"){updateShape(s.id,{text:tempLabel});setEditingShape(null);}}}
+                  autoFocus style={{background:"transparent",border:"none",color:s.color||P.text,fontSize:s.fontSize||16,fontFamily:sans,outline:"none",width:"100%"}}/>
+              </foreignObject>
+            ):(
+              <text x={s.x} y={s.y+(s.fontSize||16)} fill={s.color||P.text} fontSize={s.fontSize||16} fontFamily={sans} style={{pointerEvents:"none",userSelect:"none"}}>{s.text||"Texto"}</text>
+            )}
+          </g>
+        );
+        return null;
+      })}
 
-{/* Connecting line */}
-{connecting&&(()=>{const fn=nodes.find(n=>n.id===connecting.from);if(!fn)return null;return<path d={getPreviewPath(fn,mousePos.x,mousePos.y)} fill="none" stroke={P.accent} strokeWidth={1.5} strokeDasharray="6,3" opacity={.7}/>;})()}
+      {/* DRAW PREVIEW */}
+      {drawStart&&drawCurrent&&drawMode==="freeRect"&&(
+        <rect x={Math.min(drawStart.x,drawCurrent.x)} y={Math.min(drawStart.y,drawCurrent.y)} width={Math.abs(drawCurrent.x-drawStart.x)} height={Math.abs(drawCurrent.y-drawStart.y)} fill={hexOpacity(P.accent,.08)} stroke={P.accent} strokeWidth={1.5} strokeDasharray="6,3" rx={4}/>
+      )}
+      {drawStart&&drawCurrent&&drawMode==="freeCircle"&&(
+        <ellipse cx={(drawStart.x+drawCurrent.x)/2} cy={(drawStart.y+drawCurrent.y)/2} rx={Math.abs(drawCurrent.x-drawStart.x)/2} ry={Math.abs(drawCurrent.y-drawStart.y)/2} fill={hexOpacity(P.blue,.08)} stroke={P.blue} strokeWidth={1.5} strokeDasharray="6,3"/>
+      )}
+      {drawStart&&drawCurrent&&drawMode==="freeLine"&&(
+        <line x1={drawStart.x} y1={drawStart.y} x2={drawCurrent.x} y2={drawCurrent.y} stroke={P.textMuted} strokeWidth={2} strokeDasharray="6,3"/>
+      )}
 
-{/* Nodes */}
-{nodes.map(node=>{
-const isSel=selected===node.id;
-const isBottleneck=analytics.bottlenecks.some(b=>b.id===node.id);
-const isOrphan=analytics.orphans.some(o=>o.id===node.id);
-return<g key={node.id} className="node-g" transform={`translate(${node.x},${node.y})`}
-onMouseDown={e=>onNodeMouseDown(e,node.id)}
-onDoubleClick={e=>{e.stopPropagation();setEditingLabel(node.id);setTempLabel(node.label);}}
-style={{cursor:"move"}}>
+      {/* CONNECTIONS */}
+      {connections.map(conn=>{
+        const fn=nodes.find(n=>n.id===conn.from),tn=nodes.find(n=>n.id===conn.to);
+        if(!fn||!tn)return null;
+        const{fp,tp}=getAnchors(fn,tn);
+        const isSel=selectedConn===conn.id;
+        const d=getSmartPath(fp,tp,connStyle);
+        const mx=(fp.x+tp.x)/2,my=(fp.y+tp.y)/2;
+        return(
+          <g key={conn.id}>
+            <path d={d} fill="none" stroke="transparent" strokeWidth={12} onClick={e=>onConnClick(e,conn.id)} className="conn-path"/>
+            <path d={d} fill="none" stroke={isSel?P.accent:P.connection} strokeWidth={isSel?2.5:1.5} markerEnd={isSel?"url(#arrow-active)":"url(#arrow)"} strokeDasharray={conn.label?.includes("?")?"6,3":"none"} style={{pointerEvents:"none"}}/>
+            {conn.label&&<g><rect x={mx-conn.label.length*3.2-5} y={my-9} width={conn.label.length*6.4+10} height={17} rx={3} fill={P.surface} stroke={P.border} strokeWidth={.5}/><text x={mx} y={my+2} textAnchor="middle" dominantBaseline="middle" fill={P.textMuted} fontSize={9} fontFamily={mono}>{conn.label}</text></g>}
+          </g>
+        );
+      })}
 
-{/* Bottleneck glow */}
-{isBottleneck&&<rect x={-5} y={-5} width={node.w+10} height={node.h+10} rx={8} fill="none" stroke={P.red} strokeWidth={1.5} strokeDasharray="4,3" opacity={.6}/>}
-{/* Orphan indicator */}
-{isOrphan&&!isBottleneck&&<rect x={-4} y={-4} width={node.w+8} height={node.h+8} rx={7} fill="none" stroke={P.accent} strokeWidth={1} strokeDasharray="3,3" opacity={.4}/>}
+      {/* CONNECTION PREVIEW */}
+      {connecting&&(()=>{const fn=nodes.find(n=>n.id===connecting.from);if(!fn)return null;return<path d={getPreviewPath(fn,mousePos.x,mousePos.y)} fill="none" stroke={P.accent} strokeWidth={1.5} strokeDasharray="6,3" opacity={.7}/>;})()}
 
-{isSel&&<rect x={-3} y={-3} width={node.w+6} height={node.h+6} rx={7} fill="none" stroke={P.accent} strokeWidth={1} strokeDasharray="4,2" opacity={.5}/>}
-<NodeShape type={node.type} w={node.w} h={node.h} color={node.color} selected={isSel}/>
+      {/* NODES */}
+      {nodes.map(node=>{
+        const isSel=selected===node.id;
+        return(
+          <g key={node.id} className="node-g" transform={`translate(${node.x}, ${node.y})`}
+            onMouseDown={e=>onNodeMouseDown(e,node.id)}
+            onDoubleClick={e=>{e.stopPropagation();setEditingLabel(node.id);setTempLabel(node.label);}}
+            style={{cursor:"move"}}>
+            {isSel&&<rect x={-4} y={-4} width={node.w+8} height={node.h+8} rx={7} fill="none" stroke={P.accent} strokeWidth={1} strokeDasharray="4,2" opacity={.5}/>}
+            <NodeShape type={node.type} w={node.w} h={node.h} color={node.color} selected={isSel}/>
+            <rect x={3} y={3} width={node.type.length*5+8} height={13} rx={2} fill={`${node.color}28`}/>
+            <text x={7} y={12} fill={node.color} fontSize={7.5} fontFamily={mono} fontWeight={500}>{node.type}</text>
+            {editingLabel===node.id?(
+              <foreignObject x={5} y={node.h/2-10} width={node.w-10} height={24}>
+                <input value={tempLabel} onChange={e=>setTempLabel(e.target.value)}
+                  onBlur={()=>{updateNode(node.id,{label:tempLabel});setEditingLabel(null);}}
+                  onKeyDown={e=>{if(e.key==="Enter"){updateNode(node.id,{label:tempLabel});setEditingLabel(null);}}}
+                  autoFocus style={{width:"100%",background:P.bg,color:P.text,border:`1px solid ${P.accent}`,borderRadius:3,padding:"2px 4px",fontSize:12,fontFamily:sans,outline:"none",boxSizing:"border-box"}}/>
+              </foreignObject>
+            ):(
+              <text x={node.w/2} y={node.h/2+4} textAnchor="middle" dominantBaseline="middle" fill={P.text} fontSize={11.5} fontFamily={sans} fontWeight={500} style={{pointerEvents:"none"}}>
+                {node.label.length>18?node.label.slice(0,17)+"…":node.label}
+              </text>
+            )}
+            {node.metadata?.system&&<g><rect x={3} y={node.h-15} width={node.metadata.system.length*5+6} height={12} rx={2} fill="rgba(74,138,201,.15)"/><text x={6} y={node.h-7} fill={P.blue} fontSize={7.5} fontFamily={mono}>{node.metadata.system}</text></g>}
+            {node.metadata?.time&&<g><rect x={node.w-node.metadata.time.length*5-10} y={node.h-15} width={node.metadata.time.length*5+7} height={12} rx={2} fill="rgba(212,160,74,.15)"/><text x={node.w-6} y={node.h-7} textAnchor="end" fill={P.accent} fontSize={7.5} fontFamily={mono}>{node.metadata.time}</text></g>}
+            {[{cx:0,cy:node.h/2},{cx:node.w,cy:node.h/2},{cx:node.w/2,cy:0},{cx:node.w/2,cy:node.h}].map((p,i)=>(
+              <circle key={i} className="port" cx={p.cx} cy={p.cy} r={5} fill={connecting?P.accentBright:P.accent} stroke={P.bg} strokeWidth={2} style={{cursor:"crosshair",opacity:connecting?0.8:undefined}} onClick={e=>onPortClick(e,node.id)}/>
+            ))}
+          </g>
+        );
+      })}
+    </g>
+  </svg>
 
-<rect x={4} y={4} width={node.type.length*5.2+8} height={13} rx={2} fill={`${node.color}30`}/>
-<text x={8} y={12.5} fill={node.color} fontSize={7.5} fontFamily={mono} fontWeight={500}>{node.type}</text>
-
-{editingLabel===node.id?(
-<foreignObject x={6} y={node.h/2-10} width={node.w-12} height={24}>
-<input value={tempLabel} onChange={e=>setTempLabel(e.target.value)}
-onBlur={()=>{updateNode(node.id,{label:tempLabel});setEditingLabel(null);}}
-onKeyDown={e=>{if(e.key==="Enter"){updateNode(node.id,{label:tempLabel});setEditingLabel(null);}}}
-autoFocus style={{width:"100%",background:P.bg,color:P.text,border:`1px solid ${P.accent}`,borderRadius:3,padding:"2px 4px",fontSize:11,fontFamily:sans,outline:"none",boxSizing:"border-box"}}/>
-</foreignObject>
-):(
-<text x={node.w/2} y={node.h/2+4} textAnchor="middle" dominantBaseline="middle" fill={P.text} fontSize={11} fontFamily={sans} fontWeight={500} style={{pointerEvents:"none"}}>
-{node.label.length>18?node.label.slice(0,17)+"\u2026":node.label}
-</text>
-)}
-
-{/* Metadata badges */}
-{node.metadata?.system&&<g><rect x={4} y={node.h-15} width={Math.min(node.metadata.system.length*5+8,node.w-8)} height={12} rx={2} fill="rgba(74,138,201,.15)"/><text x={8} y={node.h-6.5} fill={P.blue} fontSize={7.5} fontFamily={mono}>{node.metadata.system.length>16?node.metadata.system.slice(0,15)+"\u2026":node.metadata.system}</text></g>}
-{node.metadata?.time&&<g><rect x={node.w-node.metadata.time.length*4.5-10} y={node.h-15} width={node.metadata.time.length*4.5+8} height={12} rx={2} fill="rgba(212,160,74,.15)"/><text x={node.w-6} y={node.h-6.5} textAnchor="end" fill={P.accent} fontSize={7.5} fontFamily={mono}>{node.metadata.time}</text></g>}
-{node.metadata?.owner&&<g><rect x={4} y={-14} width={Math.min(node.metadata.owner.length*4.5+8,node.w-8)} height={12} rx={2} fill="rgba(74,201,122,.12)"/><text x={8} y={-5.5} fill={P.green} fontSize={7} fontFamily={mono}>{node.metadata.owner.length>18?node.metadata.owner.slice(0,17)+"\u2026":node.metadata.owner}</text></g>}
-
-{/* Ports */}
-{[{cx:0,cy:node.h/2},{cx:node.w,cy:node.h/2},{cx:node.w/2,cy:0},{cx:node.w/2,cy:node.h}].map((p,i)=>
-<circle key={i} className="port" cx={p.cx} cy={p.cy} r={5} fill={connecting?P.accentBright:P.accent} stroke={P.bg} strokeWidth={2}
-style={{cursor:"crosshair",opacity:connecting?.8:undefined}} onClick={e=>onPortClick(e,node.id)}/>
-)}
-</g>;})}
-</g>
-</svg>
-{nodes.length===0&&<div style={{position:"absolute",top:"50%",left:showProps?"calc(50% - 120px)":"50%",transform:"translate(-50%,-50%)",textAlign:"center",pointerEvents:"none"}}>
-<div style={{fontSize:44,color:P.accentDim,fontFamily:display,marginBottom:10}}>{"\u2B21"}</div>
-<div style={{fontSize:13,color:P.textMuted,fontFamily:sans,marginBottom:5}}>Arrastra nodos o haz doble click en el canvas</div>
-<div style={{fontSize:10,color:P.textDim,fontFamily:mono,marginBottom:16}}>Framework: {fw?.label} {"\u00b7"} Nodo activo: {NODE_TYPES.find(t=>t.id===addNodeType)?.label}</div>
-<div style={{fontSize:11,color:P.accent,fontFamily:sans,fontStyle:"italic",opacity:.6,maxWidth:340,margin:"0 auto",lineHeight:1.5}}>{"\u00abLos procesos existen para servir a las personas, no al rev\u00e9s.\u00bb"}</div>
-</div>}
+  {nodes.length===0&&shapes.length===0&&(
+    <div style={{position:"absolute",top:"50%",left:showProps?"calc(50% - 130px)":"50%",transform:"translate(-50%,-50%)",textAlign:"center",pointerEvents:"none"}}>
+      <div style={{fontSize:44,color:P.accentDim,fontFamily:display,marginBottom:10}}>⬡</div>
+      <div style={{fontSize:13,color:P.textMuted,marginBottom:5}}>Arrastra nodos · DblClick añade · Dibuja formas</div>
+      <div style={{fontSize:10,fontFamily:mono,color:P.textDim}}>Framework: {fw?.label} · Ctrl+Z deshacer · Ctrl+F centrar</div>
+    </div>
+  )}
 </div>
 
 {/* PROPERTIES PANEL */}
 {showProps&&(
-<div style={{width:250,borderLeft:`1px solid ${P.border}`,background:P.surface,overflow:"auto",flexShrink:0}}>
-<div style={{padding:"10px 12px",borderBottom:`1px solid ${P.border}`}}>
-<h3 style={{fontSize:9,fontFamily:mono,color:P.textMuted,margin:0,textTransform:"uppercase",letterSpacing:".06em"}}>
-{selNode?"Propiedades":selConn?"Conexi\u00f3n":"Framework"}
-</h3>
-</div>
+  <div style={{width:255,borderLeft:`1px solid ${P.border}`,background:P.surface,overflow:"auto",flexShrink:0}}>
+    <div style={{padding:"10px 12px",borderBottom:`1px solid ${P.border}`,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+      <h3 style={{fontSize:9,fontFamily:mono,color:P.textMuted,margin:0,textTransform:"uppercase",letterSpacing:".06em"}}>
+        {selShape?"Forma libre":selNode?"Nodo":selConn?"Conexión":"Propiedades"}
+      </h3>
+      {selShape&&<button onClick={()=>deleteShape(selectedShape)} style={{background:"rgba(201,74,74,.1)",color:P.red,border:"1px solid rgba(201,74,74,.25)",borderRadius:3,padding:"2px 8px",fontSize:9,fontFamily:mono,cursor:"pointer"}}>Eliminar</button>}
+    </div>
 
-{!selNode&&!selConn&&(
-<div style={{padding:12}}>
-<div style={{fontSize:12,fontWeight:600,marginBottom:6}}>{fw?.icon} {fw?.label}</div>
-<div style={{fontSize:10,color:P.textMuted,lineHeight:1.6,marginBottom:14}}>{fw?.desc}</div>
-{hasCols&&<div><div style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",letterSpacing:".05em",marginBottom:6}}>Columnas</div>{cols.map(col=><div key={col.id} style={{display:"flex",alignItems:"center",gap:7,marginBottom:4}}><div style={{width:9,height:9,borderRadius:2,background:col.color}}/><span style={{fontSize:11,color:P.text}}>{col.label}</span><span style={{fontSize:8,fontFamily:mono,color:P.textDim,marginLeft:"auto"}}>{col.id}</span></div>)}</div>}
+    {/* NO SELECTION */}
+    {!selNode&&!selConn&&!selShape&&(
+      <div style={{padding:12}}>
+        <div style={{fontSize:12,fontWeight:600,marginBottom:5}}>{fw?.icon} {fw?.label}</div>
+        <div style={{fontSize:10,color:P.textMuted,lineHeight:1.6,marginBottom:12}}>{fw?.desc}</div>
+        {hasCols&&<div style={{marginBottom:12}}><div style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",letterSpacing:".05em",marginBottom:5}}>Columnas</div>{cols.map(col=><div key={col.id} style={{display:"flex",alignItems:"center",gap:7,marginBottom:4}}><div style={{width:9,height:9,borderRadius:2,background:col.color}}/><span style={{fontSize:11}}>{col.label}</span><span style={{fontSize:8,fontFamily:mono,color:P.textDim,marginLeft:"auto"}}>{col.id}</span></div>)}</div>}
+        <div style={{marginBottom:12}}>
+          <div style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",marginBottom:4}}>Tipo DblClick</div>
+          <select value={addNodeType} onChange={e=>setAddNodeType(e.target.value)} style={{width:"100%",background:P.bg,color:P.textMuted,border:`1px solid ${P.border}`,borderRadius:4,padding:"4px 7px",fontSize:11,outline:"none"}}>
+            {NODE_TYPES.map(nt=><option key={nt.id} value={nt.id}>{nt.label}</option>)}
+          </select>
+        </div>
+        <div style={{padding:"8px 10px",background:P.surfaceAlt,borderRadius:4,border:`1px solid ${P.border}`}}>
+          <div style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",marginBottom:5}}>Atajos</div>
+          {[["Ctrl+Z / Ctrl+Y","Deshacer / Rehacer"],["Del / Backspace","Eliminar selección"],["Ctrl+D","Duplicar nodo"],["Ctrl+F","Centrar vista"],["Esc","Cancelar modo"],["DblClick nodo","Renombrar"],["DblClick canvas","Añadir nodo"],["Scroll","Zoom"],["Drag fondo","Pan"]].map(([k,v])=>
+            <div key={k} style={{display:"flex",justifyContent:"space-between",marginBottom:2}}><span style={{fontSize:8.5,fontFamily:mono,color:P.textMuted}}>{k}</span><span style={{fontSize:8.5,color:P.textDim}}>{v}</span></div>)}
+        </div>
+        <div style={{marginTop:12,padding:"8px 10px",background:P.surfaceAlt,borderRadius:4,border:`1px solid ${P.border}`}}>
+          <div style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",marginBottom:5}}>Herramientas de forma</div>
+          {DRAW_TOOLS.map(t=><div key={t.mode} style={{display:"flex",justifyContent:"space-between",marginBottom:2}}><span style={{fontSize:8.5,color:P.textMuted}}>{t.icon} {t.label}</span><span style={{fontSize:8.5,fontFamily:mono,color:P.textDim}}>click toolbar</span></div>)}
+        </div>
+      </div>
+    )}
 
-{/* Quick add type selector */}
-<div style={{marginTop:14,paddingTop:12,borderTop:`1px solid ${P.border}`}}>
-<div style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",marginBottom:6}}>DblClick a\u00f1ade</div>
-<select value={addNodeType} onChange={e=>setAddNodeType(e.target.value)} style={{width:"100%",background:P.bg,color:P.textMuted,border:`1px solid ${P.border}`,borderRadius:4,padding:"4px 7px",fontSize:11,outline:"none"}}>
-{NODE_TYPES.map(nt=><option key={nt.id} value={nt.id}>{nt.label}</option>)}
-</select>
-</div>
+    {/* NODE SELECTED */}
+    {selNode&&(
+      <div style={{padding:12}}>
+        <div style={{marginBottom:10}}>
+          <label style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",display:"block",marginBottom:2}}>Nombre</label>
+          <input value={selNode.label} onChange={e=>updateNode(selNode.id,{label:e.target.value})} style={{width:"100%",background:P.bg,color:P.text,border:`1px solid ${P.border}`,borderRadius:4,padding:"4px 7px",fontSize:12,fontFamily:sans,outline:"none",boxSizing:"border-box"}}/>
+        </div>
+        <div style={{marginBottom:10}}>
+          <label style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",display:"block",marginBottom:2}}>Tipo</label>
+          <select value={selNode.type} onChange={e=>{const nt=NODE_TYPES.find(t=>t.id===e.target.value);updateNode(selNode.id,{type:e.target.value,color:nt?.color||selNode.color});}} style={{width:"100%",background:P.bg,color:P.textMuted,border:`1px solid ${P.border}`,borderRadius:4,padding:"4px 7px",fontSize:11,outline:"none"}}>
+            {NODE_TYPES.map(nt=><option key={nt.id} value={nt.id}>{nt.label}</option>)}
+          </select>
+        </div>
+        <div style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",marginBottom:5,marginTop:12,paddingTop:10,borderTop:`1px solid ${P.border}`}}>Metadata</div>
+        {[{k:"owner",l:"Responsable",ph:"Ej: Operaciones"},{k:"system",l:"Sistema/App",ph:"Ej: SAP, Bizum"},{k:"time",l:"Tiempo",ph:"Ej: 2h, 3d"},{k:"cost",l:"Coste",ph:"Ej: €500"},{k:"raci",l:"RACI",ph:"R:Ops A:Dir C:IT"},{k:"notes",l:"Notas",ph:"Observaciones…"}].map(f=>(
+          <div key={f.k} style={{marginBottom:7}}>
+            <label style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",display:"block",marginBottom:1}}>{f.l}</label>
+            {f.k==="notes"?<textarea value={selNode.metadata?.[f.k]||""} onChange={e=>updateNode(selNode.id,{metadata:{...selNode.metadata,[f.k]:e.target.value}})} placeholder={f.ph} rows={2} style={{width:"100%",background:P.bg,color:P.text,border:`1px solid ${P.border}`,borderRadius:4,padding:"3px 7px",fontSize:10,fontFamily:sans,outline:"none",resize:"vertical",boxSizing:"border-box"}}/>:<input value={selNode.metadata?.[f.k]||""} onChange={e=>updateNode(selNode.id,{metadata:{...selNode.metadata,[f.k]:e.target.value}})} placeholder={f.ph} style={{width:"100%",background:P.bg,color:P.text,border:`1px solid ${P.border}`,borderRadius:4,padding:"3px 7px",fontSize:10,fontFamily:sans,outline:"none",boxSizing:"border-box"}}/>}
+          </div>
+        ))}
+        <div style={{display:"flex",gap:5,marginTop:10,paddingTop:10,borderTop:`1px solid ${P.border}`}}>
+          <button onClick={()=>duplicateNode(selNode.id)} style={{flex:1,background:P.surfaceAlt,color:P.textMuted,border:`1px solid ${P.border}`,borderRadius:4,padding:"4px",fontSize:9,fontFamily:mono,cursor:"pointer"}}>Duplicar</button>
+          <button onClick={()=>deleteNode(selNode.id)} style={{flex:1,background:"rgba(201,74,74,.08)",color:P.red,border:"1px solid rgba(201,74,74,.25)",borderRadius:4,padding:"4px",fontSize:9,fontFamily:mono,cursor:"pointer"}}>Eliminar</button>
+        </div>
+        <div style={{marginTop:8,padding:"5px 8px",background:P.surfaceAlt,borderRadius:4,display:"flex",justifyContent:"space-between",fontSize:8,fontFamily:mono,color:P.textDim}}>
+          <span>x:{selNode.x} y:{selNode.y}</span><span>{selNode.w}×{selNode.h}</span>{selNode.colId&&<span style={{color:P.accent}}>Col:{selNode.colId}</span>}
+        </div>
+      </div>
+    )}
 
-<div style={{marginTop:14,padding:"8px 10px",background:P.surfaceAlt,borderRadius:4,border:`1px solid ${P.border}`}}>
-<div style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",marginBottom:5}}>Atajos</div>
-{[["Del","Eliminar"],["Ctrl+D","Duplicar"],["Esc","Cancelar"],["DblClick","A\u00f1adir nodo"],["DblClick nodo","Renombrar"],["Scroll","Zoom"],["Drag fondo","Pan"]].map(([k,v])=>
-<div key={k} style={{display:"flex",justifyContent:"space-between",marginBottom:2}}><span style={{fontSize:9,fontFamily:mono,color:P.textMuted}}>{k}</span><span style={{fontSize:9,color:P.textDim}}>{v}</span></div>)}
-</div>
-</div>
-)}
+    {/* CONNECTION SELECTED */}
+    {selConn&&(
+      <div style={{padding:12}}>
+        <div style={{marginBottom:10}}>
+          <label style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",display:"block",marginBottom:2}}>Etiqueta</label>
+          <input value={connLabel} onChange={e=>{setConnLabel(e.target.value);setConnections(p=>p.map(c=>c.id===selectedConn?{...c,label:e.target.value}:c));}} placeholder="Sí, No, Error…" style={{width:"100%",background:P.bg,color:P.text,border:`1px solid ${P.border}`,borderRadius:4,padding:"4px 7px",fontSize:11,fontFamily:sans,outline:"none",boxSizing:"border-box"}}/>
+        </div>
+        <div style={{fontSize:10,fontFamily:mono,color:P.textDim,marginBottom:10,padding:"6px 8px",background:P.surfaceAlt,borderRadius:4}}>
+          {nodes.find(n=>n.id===selConn.from)?.label||"?"} → {nodes.find(n=>n.id===selConn.to)?.label||"?"}
+        </div>
+        <button onClick={()=>deleteConnection(selectedConn)} style={{width:"100%",background:"rgba(201,74,74,.08)",color:P.red,border:"1px solid rgba(201,74,74,.25)",borderRadius:4,padding:"4px",fontSize:9,fontFamily:mono,cursor:"pointer"}}>Eliminar conexión</button>
+      </div>
+    )}
 
-{selNode&&(
-<div style={{padding:12}}>
-<div style={{marginBottom:12}}>
-<label style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",display:"block",marginBottom:2}}>Nombre</label>
-<input value={selNode.label} onChange={e=>updateNode(selNode.id,{label:e.target.value})} style={{width:"100%",background:P.bg,color:P.text,border:`1px solid ${P.border}`,borderRadius:4,padding:"4px 7px",fontSize:12,fontFamily:sans,outline:"none",boxSizing:"border-box"}}/>
-</div>
-<div style={{marginBottom:12}}>
-<label style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",display:"block",marginBottom:2}}>Tipo</label>
-<select value={selNode.type} onChange={e=>{const nt=NODE_TYPES.find(t=>t.id===e.target.value);updateNode(selNode.id,{type:e.target.value,color:nt?.color||selNode.color});}}
-style={{width:"100%",background:P.bg,color:P.textMuted,border:`1px solid ${P.border}`,borderRadius:4,padding:"4px 7px",fontSize:11,outline:"none"}}>
-{NODE_TYPES.map(nt=><option key={nt.id} value={nt.id}>{nt.label}</option>)}
-</select>
-</div>
+    {/* SHAPE SELECTED */}
+    {selShape&&(
+      <div style={{padding:12}}>
+        <div style={{fontSize:10,fontFamily:mono,color:P.textMuted,marginBottom:10,textTransform:"capitalize"}}>
+          {selShape.kind==="freeRect"?"▭ Rectángulo":selShape.kind==="freeCircle"?"◯ Elipse":selShape.kind==="freeLine"?"╱ Línea":"T Texto"}
+        </div>
 
-<div style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",marginBottom:5,marginTop:14,paddingTop:10,borderTop:`1px solid ${P.border}`}}>Metadata</div>
+        {/* Color */}
+        <div style={{marginBottom:10}}>
+          <label style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",display:"block",marginBottom:3}}>Color</label>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <input type="color" value={selShape.color||"#d4a04a"} onChange={e=>updateShape(selShape.id,{color:e.target.value})} style={{width:30,height:22,border:`1px solid ${P.border}`,borderRadius:3,cursor:"pointer",padding:1,background:"transparent"}}/>
+            <span style={{fontSize:10,fontFamily:mono,color:P.textMuted}}>{selShape.color}</span>
+          </div>
+        </div>
 
-{[{k:"owner",l:"Responsable",ph:"Ej: Operaciones"},{k:"system",l:"Sistema/App",ph:"Ej: SAP, Bizum"},{k:"time",l:"Tiempo",ph:"Ej: 2h, 3d, 30min"},{k:"cost",l:"Coste",ph:"Ej: \u20ac500"},{k:"raci",l:"RACI",ph:"R:Ops A:Dir C:IT I:Legal"},{k:"notes",l:"Notas",ph:"Observaciones\u2026"}].map(f=>
-<div key={f.k} style={{marginBottom:8}}>
-<label style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",display:"block",marginBottom:1}}>{f.l}</label>
-{f.k==="notes"?
-<textarea value={selNode.metadata?.[f.k]||""} onChange={e=>updateNode(selNode.id,{metadata:{...selNode.metadata,[f.k]:e.target.value}})} placeholder={f.ph} rows={2}
-style={{width:"100%",background:P.bg,color:P.text,border:`1px solid ${P.border}`,borderRadius:4,padding:"4px 7px",fontSize:10,fontFamily:sans,outline:"none",resize:"vertical",boxSizing:"border-box"}}/>
-:<input value={selNode.metadata?.[f.k]||""} onChange={e=>updateNode(selNode.id,{metadata:{...selNode.metadata,[f.k]:e.target.value}})} placeholder={f.ph}
-style={{width:"100%",background:P.bg,color:P.text,border:`1px solid ${P.border}`,borderRadius:4,padding:"3px 7px",fontSize:10,fontFamily:sans,outline:"none",boxSizing:"border-box"}}/>}
-</div>)}
+        {/* Text (rect + text) */}
+        {(selShape.kind==="freeRect"||selShape.kind==="freeText")&&(
+          <div style={{marginBottom:10}}>
+            <label style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",display:"block",marginBottom:2}}>Texto</label>
+            <input value={selShape.text||""} onChange={e=>updateShape(selShape.id,{text:e.target.value})} style={{width:"100%",background:P.bg,color:P.text,border:`1px solid ${P.border}`,borderRadius:4,padding:"3px 7px",fontSize:11,outline:"none",boxSizing:"border-box"}}/>
+          </div>
+        )}
 
-<div style={{display:"flex",gap:5,marginTop:12,paddingTop:10,borderTop:`1px solid ${P.border}`}}>
-<button onClick={()=>duplicateNode(selNode.id)} style={{flex:1,background:P.surfaceAlt,color:P.textMuted,border:`1px solid ${P.border}`,borderRadius:4,padding:"4px",fontSize:9,fontFamily:mono,cursor:"pointer"}}>Duplicar</button>
-<button onClick={()=>deleteNode(selNode.id)} style={{flex:1,background:"rgba(201,74,74,.08)",color:P.red,border:"1px solid rgba(201,74,74,.25)",borderRadius:4,padding:"4px",fontSize:9,fontFamily:mono,cursor:"pointer"}}>Eliminar</button>
-</div>
+        {/* Opacity (rect + circle) */}
+        {(selShape.kind==="freeRect"||selShape.kind==="freeCircle")&&(
+          <div style={{marginBottom:10}}>
+            <label style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",display:"block",marginBottom:3}}>Opacidad {Math.round((selShape.opacity||.12)*100)}%</label>
+            <input type="range" min={0} max={0.6} step={0.01} value={selShape.opacity||.12} onChange={e=>updateShape(selShape.id,{opacity:parseFloat(e.target.value)})} style={{width:"100%"}}/>
+          </div>
+        )}
 
-<div style={{marginTop:10,padding:"6px 8px",background:P.surfaceAlt,borderRadius:4}}>
-<div style={{display:"flex",justifyContent:"space-between",fontSize:8,fontFamily:mono,color:P.textDim}}>
-<span>x:{selNode.x}</span><span>y:{selNode.y}</span><span>{selNode.w}{"\u00d7"}{selNode.h}</span>
-</div>
-{selNode.colId&&<div style={{fontSize:8,fontFamily:mono,color:P.accent,marginTop:2}}>Col: {selNode.colId}</div>}
-</div>
-</div>
-)}
+        {/* Font size (text) */}
+        {selShape.kind==="freeText"&&(
+          <div style={{marginBottom:10}}>
+            <label style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",display:"block",marginBottom:3}}>Tamaño {selShape.fontSize||16}px</label>
+            <input type="range" min={10} max={72} value={selShape.fontSize||16} onChange={e=>updateShape(selShape.id,{fontSize:parseInt(e.target.value)})} style={{width:"100%"}}/>
+          </div>
+        )}
 
-{selConn&&(
-<div style={{padding:12}}>
-<div style={{marginBottom:12}}>
-<label style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",display:"block",marginBottom:2}}>Etiqueta</label>
-<input value={connLabel} onChange={e=>{setConnLabel(e.target.value);setConnections(p=>p.map(c=>c.id===selectedConn?{...c,label:e.target.value}:c));}}
-placeholder="S\u00ed, No, Error\u2026" style={{width:"100%",background:P.bg,color:P.text,border:`1px solid ${P.border}`,borderRadius:4,padding:"4px 7px",fontSize:11,fontFamily:sans,outline:"none",boxSizing:"border-box"}}/>
-</div>
-<div style={{fontSize:10,fontFamily:mono,color:P.textDim,marginBottom:8}}>
-{nodes.find(n=>n.id===selConn.from)?.label||"?"} {"\u2192"} {nodes.find(n=>n.id===selConn.to)?.label||"?"}
-</div>
-<button onClick={()=>deleteConnection(selectedConn)} style={{width:"100%",background:"rgba(201,74,74,.08)",color:P.red,border:"1px solid rgba(201,74,74,.25)",borderRadius:4,padding:"4px",fontSize:9,fontFamily:mono,cursor:"pointer"}}>Eliminar</button>
-</div>
-)}
-</div>
+        {/* Line options */}
+        {selShape.kind==="freeLine"&&(
+          <>
+            <div style={{marginBottom:10}}>
+              <label style={{fontSize:8,fontFamily:mono,color:P.textDim,textTransform:"uppercase",display:"block",marginBottom:3}}>Grosor {selShape.width||2}px</label>
+              <input type="range" min={1} max={8} value={selShape.width||2} onChange={e=>updateShape(selShape.id,{width:parseInt(e.target.value)})} style={{width:"100%"}}/>
+            </div>
+            <div style={{marginBottom:10,display:"flex",alignItems:"center",gap:8}}>
+              <input type="checkbox" id="dashLine" checked={!!selShape.dashed} onChange={e=>updateShape(selShape.id,{dashed:e.target.checked})} style={{cursor:"pointer"}}/>
+              <label htmlFor="dashLine" style={{fontSize:11,color:P.textMuted,cursor:"pointer"}}>Línea discontinua</label>
+            </div>
+          </>
+        )}
+
+        {selShape.kind!=="freeLine"&&(
+          <div style={{fontSize:8,fontFamily:mono,color:P.textDim,marginBottom:10}}>
+            {selShape.x?.toFixed(0)},{selShape.y?.toFixed(0)} · {selShape.w?.toFixed(0)}×{selShape.h?.toFixed(0)}
+          </div>
+        )}
+      </div>
+    )}
+  </div>
 )}
 </div>
 
 {/* FOOTER */}
-<footer style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"6px 16px",borderTop:`1px solid ${P.border}`,background:P.surface,flexShrink:0,gap:10}}>
-<div style={{display:"flex",alignItems:"center",gap:8}}>
-<span style={{color:P.accent,fontSize:13,fontFamily:display,fontWeight:700}}>{"\u2B21"}</span>
-<span style={{fontSize:10,color:P.textMuted,fontFamily:sans,lineHeight:1.4}}>
-<em style={{color:P.text,fontStyle:"normal",fontWeight:500}}>Los procesos existen para servir a las personas, no al rev\u00e9s.</em>
-<span style={{color:P.textDim}}> {"\u2014"} Dise\u00f1ado por </span>
-<a href="https://rozoca.github.io/RV_PROFILE_STUDIO" target="_blank" rel="noopener noreferrer" style={{color:P.accent,textDecoration:"none",fontWeight:600,borderBottom:`1px solid ${P.accentDim}`,transition:"border-color .2s"}}
-onMouseEnter={e=>e.currentTarget.style.borderColor=P.accent} onMouseLeave={e=>e.currentTarget.style.borderColor=P.accentDim}>Rodrigo Vidal</a>
-</span>
-</div>
-<div style={{fontSize:8,fontFamily:mono,color:P.textDim,textAlign:"right",lineHeight:1.5}}>
-<span>Clientes y equipos en el centro de cada decisi\u00f3n</span><br/>
-<span>FlowForge PRO v2.1</span>
-</div>
+<footer style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"5px 14px",borderTop:`1px solid ${P.border}`,background:P.surface,flexShrink:0}}>
+  <div style={{display:"flex",alignItems:"center",gap:8}}>
+    <span style={{color:P.accent,fontSize:13,fontFamily:display,fontWeight:700}}>⬡</span>
+    <span style={{fontSize:10,color:P.textMuted,lineHeight:1.4}}>
+      <em style={{color:P.text,fontStyle:"normal",fontWeight:500}}>Los procesos existen para servir a las personas, no al revés.</em>
+      <span style={{color:P.textDim}}> — </span>
+      <a href="https://rozoca.github.io/RV_PROFILE_STUDIO" target="_blank" rel="noopener noreferrer" style={{color:P.accent,textDecoration:"none",fontWeight:600,borderBottom:`1px solid ${P.accentDim}`}}>Rodrigo Vidal</a>
+    </span>
+  </div>
+  <div style={{fontSize:8,fontFamily:mono,color:P.textDim}}>FlowForge PRO v3.0 · {nodes.length} nodos · {connections.length} conexiones · {shapes.length} formas</div>
 </footer>
 </div>
 );
